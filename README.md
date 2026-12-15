@@ -8,14 +8,25 @@ An end-to-end machine learning, probability calibration, and stochastic capacity
 
 ```mermaid
 flowchart LR
-    D["Dual Datasets<br/>(Simulated Educational &amp; Real Kaggle)"] --> A["Canonical Schema &amp; Adapters<br/>(schema.py / adapters.py)"]
-    A --> B["Temporal Splits &amp; Strictly Causal History<br/>(splits.py / engineering.py)"]
-    B --> C["5 Classifiers + GroupKFold OOF Calibration<br/>(train.py / calibration.py)"]
-    C --> I["Individual Outputs<br/>p_i, Attend/Not Attend, Action Tiers &amp; SHAP"]
-    I --> P["Poisson-Binomial DP + Overdispersion (phi)<br/>(planner.py)"]
-    P --> O["Event Forecast, 80%/95% CI, P(Overflow)<br/>&amp; Waitlist / Venue Recommendations"]
-    O --> R["Standalone HTML Dashboard &amp; Reports<br/>(dashboard.html / reports)"]
+    D["Dual Datasets: Simulated and Real Kaggle"] --> A["Canonical Schema and Adapters"]
+    A --> B["Temporal Splits and Causal History"]
+    B --> C["5 Classifiers and OOF Calibration"]
+    C --> I["Individual Odds, Status, Tiers and SHAP"]
+    I --> P["Poisson-Binomial DP and Overdispersion"]
+    P --> O["Event Forecast, CI, Overflow Risk and Waitlist"]
+    O --> R["Offline HTML Dashboard and Reports"]
 ```
+
+---
+
+## Judge Quick-Start (8-Minute Review)
+
+To evaluate the core solution within an 8–10 minute judging window, inspect these **primary deliverables** first:
+1. **Interactive System Demo:** Open [`reports/dashboard.html`](reports/dashboard.html) (What-If Capacity Simulator, Live Single-Participant Tester, and Batch CSV Uploader).
+2. **8-Minute Pitch & Defense Guide:** Read [`docs/presentation_script_8min.md`](docs/presentation_script_8min.md) (slide-by-slide walkthrough and concise Q&A).
+3. **Core Pipeline & Reproducibility:** Inspect [`src/smart_event/`](src/smart_event/) and run `pytest tests/ -v` (`6/6` automated tests passing).
+
+**Optional Secondary References** *(deeper technical background, not required for the 8-minute overview)*: [`docs/iwise_submission_brief.md`](docs/iwise_submission_brief.md) (portal submission template), [`reports/final_modeling_report_en.html`](reports/final_modeling_report_en.html), [`reports/presentation_analysis_guide_en.html`](reports/presentation_analysis_guide_en.html), and [`notebooks/01_eda_and_data_audit.ipynb`](notebooks/01_eda_and_data_audit.ipynb).
 
 ---
 
@@ -64,6 +75,8 @@ Because no official dataset is published publicly for Challenge 20, we combine t
 | **Medical Benchmark — 344 Sessions** | Real (Kaggle) | `logistic_regression` + `isotonic` | `0.726` | `0.672` | `0.280` | `0.583` (`0.898`) | `0.0259` | `3.20` | `84.6% / 97.1%` |
 | **Medical Advance-Only (`lead >= 1d`, 313 Sessions)** | Real (Kaggle) | `logistic_regression` + `isotonic` | `0.601` | `0.565` | `0.125` | `0.756` (`0.851`) | `0.0271` | `3.05` | `85.0% / 97.1%` |
 
+> **Why is Model F1 (`0.583`) lower than the All-Attend Baseline (`0.898`) on Medical Data?** Predicting `Attend` for *every* participant inflates F1 on imbalanced classes (`~80%` attendance) while delivering **zero information** (`Balanced Accuracy = 0.500`, `MCC = 0.000`). Because we tune the binary threshold on **`balanced_accuracy`** (`0.672`, `MCC = 0.280`) to genuinely separate attendees from likely no-shows, F1 intentionally decreases as a direct trade-off—and all event capacity forecasts use continuous calibrated probabilities rather than binary labels.
+
 ### Cold-Start vs. Repeat Participant Breakdown
 
 | Track | Cold-Start (`Count` / `ROC-AUC` / `Bal. Acc` / `ECE`) | Repeat (`Count` / `ROC-AUC` / `Bal. Acc` / `ECE`) |
@@ -96,19 +109,22 @@ Compared fairly against the realistic **Static Historical Rate** policy (as well
 
 ```text
 ├── .github/workflows/ci.yml              # GitHub Actions CI running pytest
+├── artifacts/models/                     # Pre-trained calibrated .joblib models (~65 KB total)
 ├── configs/default.yaml                  # Pipeline, split, calibration & cost parameters
 ├── data/raw/educational_events.csv       # Simulated educational benchmark (14,075 rows)
 ├── docs/
 │   ├── iwise_submission_brief.md         # iWISE portal submission answers & AI disclosure
-│   └── presentation_script_8min.md       # 8-minute slide structure & judge Q&A
-├── notebooks/01_eda_and_data_audit.ipynb # Executed English EDA & integrity audit notebook
+│   └── presentation_script_8min.md       # Primary 8-minute slide structure & judge Q&A
+├── notebooks/01_eda_and_data_audit.ipynb # Secondary: executed English EDA & integrity audit notebook
 ├── reports/
-│   ├── dashboard.html                    # Interactive offline dashboard + Live Tester + CSV Upload
-│   ├── final_modeling_report_en.html     # Full benchmark & calibration report (English)
-│   └── presentation_analysis_guide_en.html
+│   ├── dashboard.html                    # Primary demo: offline dashboard + Live Tester + CSV Upload
+│   ├── final_modeling_report_en.html     # Secondary reference: full benchmark report (English)
+│   └── presentation_analysis_guide_en.html # Secondary reference: extended analysis guide
 ├── src/smart_event/                      # Modular Python package
 └── tests/test_pipeline.py                # 6 automated unit & integration tests
 ```
+
+> **Pre-trained Models & Full Reproducibility:** Compact pre-trained model bundles (`artifacts/models/*.joblib`, ~65 KB total) are committed for zero-setup inference via `predict-csv`, and can be regenerated cleanly from scratch at any time with `python -m smart_event.cli run-all` (note: `data/raw/medical_noshow.csv` must be present locally to re-run the Kaggle medical tracks).
 
 ```powershell
 # Activate environment & run full test suite (6/6 passing)
@@ -122,5 +138,8 @@ python -m smart_event.cli run-all
 python -m smart_event.cli predict-csv --input-csv path\to\upcoming_event.csv
 ```
 
-## AI Tools & Attribution Disclosure
-In accordance with competition transparency guidelines, AI coding assistants were used to accelerate modular Python scaffolding, HTML/SVG dashboard generation, and documentation formatting. All problem framing, dataset auditing, zero-leakage temporal validation design, metric trade-off verification, and limitation analyses were reviewed and validated by the project authors.
+## AI Tools & Attribution Disclosure (iWISE Rule 6.5 Transparency)
+In full compliance with iWISE competition transparency guidelines:
+- **AI Tool(s) Used:** **Antigravity AI Coding Assistant** (agentic IDE coding assistant) was used during development *(if any additional tools were used by team members, list them explicitly in the submission portal)*.
+- **AI-Assisted Parts:** Modular Python package scaffolding (`src/smart_event/`), HTML/CSS/JS/SVG dashboard generation (`src/smart_event/reports/html_dashboard.py`), EDA plotting boilerplate, `.github/workflows/ci.yml`, and Markdown/HTML report formatting.
+- **Human Team Ownership & Independent Verification:** The team defined the Challenge 20 problem formulation and dual-dataset provenance boundary, audited data leakage & confounding (identifying same-day walk-in inflation, SMS selection bias, `unseen_regs` queue shift, and F1 threshold collapse), selected `Balanced Accuracy` / `MCC` / `Static Historical Rate` baselines, and independently verified correctness by running `pytest tests/ -v` (`6/6` passing), inspecting `metrics_summary.json` / `capacity_policy_comparison.csv`, and testing live CSV predictions in `reports/dashboard.html`.

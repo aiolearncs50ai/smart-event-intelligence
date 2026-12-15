@@ -30,8 +30,8 @@
 ### Slide 4 — Modeling, Calibration & Why Thresholding Matters (2:50 – 4:00)
 - **5 Models Benchmarked via 5-Fold `GroupKFold`:** Logistic Regression, XGBoost, Random Forest, LightGBM, HistGradientBoosting.
 - **Why Calibrated Probabilities Matter More Than Raw Binary F1:**
-  - On imbalanced datasets (74–82% attendance), optimizing F1 alone pushes thresholds down so a trivial "All-Attend" classifier already gets F1 ~0.85–0.90.
-  - We optimize binary thresholds on **Balanced Accuracy** (reporting Balanced Accuracy & MCC alongside F1) so `Attend / Not Attend` separates both classes meaningfully, and apply **Isotonic Regression** on out-of-fold predictions (`ECE = 0.0245` educational / `0.0259` real-world).
+  - On imbalanced datasets (74–82% attendance), predicting "Attend" for everyone gives a high F1 (`0.898` on medical data) with **zero predictive information** (`Bal. Acc = 0.500`, `MCC = 0.000`).
+  - Because we intentionally optimize our binary threshold on **Balanced Accuracy** (`0.672`, `MCC = 0.280`) to actually separate attendees from no-shows, model F1 (`0.583` medical) drops below the trivial All-Attend F1 (`0.898`) as a deliberate trade-off—while capacity forecasts use **Isotonic-calibrated** continuous probabilities directly (`ECE = 0.0245` educational / `0.0259` real-world).
 
 ### Slide 5 — Poisson-Binomial Aggregation, Overdispersion & Cost Savings (4:00 – 5:10)
 - **From Individual Odds to Event Distribution:** Summing binary `0/1` predictions biases counts; summing calibrated probabilities $\sum \hat{p}_i$ is unbiased, and exact **Poisson-Binomial DP + empirical overdispersion ($\hat{\phi}$)** produces 80%/95% prediction intervals.
@@ -53,9 +53,9 @@
   3. Validation overdispersion $\hat{\phi}$ is clipped at `[1.0, 6.0]` for numerical stability (reaching `6.0` on educational events).
   4. `Advance-Only` medical `ROC-AUC` (`0.601`) reflects limited clinical predictors when same-day walk-ins are excluded.
 
-### Slide 8 — Reproducibility, Team Knowledge & AI Disclosure (7:40 – 8:00)
-- Single command `python -m smart_event.cli run-all` reproduces all 4 tracks, figures, metrics, and HTML deliverables; `pytest tests/ -v` passes 6/6 automated tests.
-- Clear disclosure of team member roles and AI coding assistant usage for pipeline scaffolding, documentation, and verification.
+### Slide 8 — Reproducibility, Team Knowledge & Rule 6.5 AI Disclosure (7:40 – 8:00)
+- Pre-trained `.joblib` models (`artifacts/models/`, ~65 KB) work out-of-the-box for `predict-csv`, and `python -m smart_event.cli run-all` reproduces all 4 tracks, figures, metrics, and HTML deliverables (`pytest tests/ -v` passes 6/6 automated tests).
+- **Transparent AI Disclosure (Rule 6.5):** State explicitly that **Antigravity AI Coding Assistant** assisted with modular Python scaffolding, HTML/SVG dashboard UI code, and report formatting, while our team designed the problem framing, audited walk-in/SMS biases and leakage constraints, calibrated trade-offs, verified all 6 `pytest` checks and outputs independently, and owns every line in live Q&A.
 
 ---
 

@@ -5,8 +5,11 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 
-# Model binaries & large raw/prediction artifacts
-artifacts/
+# Generated artifacts (keep compact pre-trained .joblib models ~65 KB total for zero-setup CLI inference)
+artifacts/*
+!artifacts/models/
+artifacts/models/*
+!artifacts/models/*.joblib
 data/processed/
 data/raw/medical_noshow.csv
 reports/*/test_individual_predictions.csv
