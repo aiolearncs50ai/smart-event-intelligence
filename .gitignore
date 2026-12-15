@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.DS_Store
+
+# Model binaries & large raw/prediction artifacts
+artifacts/
+data/processed/
+data/raw/medical_noshow.csv
+reports/*/test_individual_predictions.csv
+
+# Local Persian study guides (keep competition GitHub repository 100% English)
+learning_guide/
+*_fa.html

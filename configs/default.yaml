@@ -1,0 +1,41 @@
+# Default configuration for Smart Event Intelligence (Challenge 20)
+seed: 42
+
+data:
+  n_events: 150
+  n_participants: 4500
+  start_date: "2025-01-05"
+  end_date: "2026-11-25"
+  primary_csv: "data/raw/educational_events.csv"
+  benchmark_csv: "data/raw/medical_noshow.csv"
+
+splits:
+  # Time-based split ratios across ordered events
+  train_event_frac: 0.65
+  val_event_frac: 0.15
+  test_event_frac: 0.20
+
+features:
+  # Bayesian smoothing prior strength for causal participant attendance rate
+  bayesian_prior_weight: 3.0
+
+modeling:
+  models:
+    - "logistic_regression"
+    - "random_forest"
+    - "hist_gradient_boosting"
+    - "lightgbm"
+    - "xgboost"
+  calibration_method: "auto" # "sigmoid", "isotonic", or "auto" (select best Brier on val)
+  threshold_metric: "balanced_accuracy" # Avoids trivial majority-class F1 collapse
+
+capacity:
+  overflow_cost: 2.5
+  empty_seat_cost: 1.0
+  confidence_levels: [0.80, 0.95]
+  underutilization_threshold: 0.70
+
+artifacts:
+  models_dir: "artifacts/models"
+  reports_dir: "reports"
+  figures_dir: "reports/figures"

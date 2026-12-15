@@ -1,0 +1,5 @@
+policy,mean_shortfall_people,mean_wasted_seats,overflow_event_rate,mean_operational_cost,total_operational_cost
+Smart Event Intelligence (Calibrated + Buffer),2.7666666666666666,5.7,0.4,12.616666666666667,378.5
+Smart Event Mean Only (E[N]),5.333333333333333,3.6666666666666665,0.6666666666666666,17.0,510.0
+Static Historical Rate (63%),5.933333333333334,6.533333333333333,0.5666666666666667,21.366666666666667,641.0
+Naive (100% Registered),0.0,35.666666666666664,0.0,35.666666666666664,1070.0

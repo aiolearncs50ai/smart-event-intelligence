@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analytical Brief &amp; Presentation Guide — Challenge 20</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #f1f5f9; color: #0f172a; font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif; line-height: 1.85; overflow-x: hidden; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 26px 20px 48px; }
+.hero { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #fff; padding: 24px 28px; border-radius: 14px; margin-bottom: 22px; box-shadow: 0 6px 18px rgba(15,23,42,0.12); }
+.hero h1 { margin: 0; font-size: 22px; }
+.hero p { margin: 6px 0 0; color: #cbd5e1; font-size: 13.5px; }
+.card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 22px 26px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+h2 { color: #1e3a8a; margin: 0 0 12px; font-size: 18px; border-bottom: 2px solid #eff6ff; padding-bottom: 8px; }
+h3 { color: #0f172a; margin: 16px 0 6px; font-size: 15px; }
+.callout { background: #eff6ff; border-radius: 9px; padding: 12px 16px; margin: 12px 0; border-inline-start: 4px solid #2563eb; }
+.qa { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 12px 16px; margin: 10px 0; }
+.qa strong { color: #1e3a8a; }
+ul, ol { padding-inline-start: 22px; margin: 8px 0; }
+li { margin-bottom: 6px; }
+code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; direction: ltr; display: inline-block; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <h1>Challenge 20: Smart Event Intelligence — Analytical Insights &amp; Transparent Scope</h1>
+    <p>Methodological rationale, fair operational benchmarks (~41% / ~35% vs. Static Rate), limitations, and AI disclosure</p>
+  </div>
+
+  <div class="card">
+    <h2>1. Transparent Data Provenance (Simulated vs. Real-World)</h2>
+    <ul>
+      <li><strong>Simulated Educational Dataset (<code>educational_events.csv</code>):</strong> 14,075 synthetic registrations across 150 events explicitly constructed to evaluate domain attributes (capacity, waitlists, ticket pricing, calendar invite status, email opens) at a T-24h/T-48h pre-event operational cutoff.</li>
+      <li><strong>Real-World Empirical Evidence (<code>medical_noshow.csv</code>):</strong> 110,527 real Kaggle appointment records across 1,722+ sessions, including an <code>Advance-Only (lead &gt;= 1d)</code> evaluation isolating pure advance predictability without same-day walk-ins.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>2. Balanced Thresholding &amp; Why Calibration Matters Most</h2>
+    <ul>
+      <li>Optimizing F1 alone on imbalanced datasets (74–82% attendance) collapses thresholds toward a trivial All-Attend classifier. Optimizing thresholds on <strong>Balanced Accuracy</strong> yields meaningful binary separation (<code>Balanced Acc = 0.678</code> educational, <code>0.672</code> medical; <code>MCC = 0.345 / 0.280</code>).</li>
+      <li>Capacity management relies on continuous <code>Isotonic</code>-calibrated probabilities (<code>ECE = 0.0245</code> educational, <code>0.0259</code> medical) aggregated via overdispersed Poisson-Binomial distributions.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>3. Fair Capacity Cost Reduction &amp; Honest Limitations</h2>
+    <ul>
+      <li><strong>Savings vs. Realistic Static Historical Rate:</strong> <strong>~41%</strong> lower cost on unseen educational events (<code>12.62</code> vs. <code>21.37</code>) and <strong>~35%</strong> lower cost on unseen real-world sessions (<code>4.82</code> vs. <code>7.41</code>).</li>
+      <li><strong>Limitations:</strong> In <code>unseen_regs</code> (late 20% waitlist-heavy tail), queue shift yields <code>ECE = 0.130</code> and <code>65.3% / 83.3%</code> coverage where <code>Mean Only</code> edges out buffered provisioning on mean cost (<code>3.46</code> vs. <code>3.74</code>) at double the overflow rate; validation dispersion <code>phi</code> is clipped to <code>[1.0, 6.0]</code>; and <code>Advance-Only</code> clinical <code>ROC-AUC</code> is <code>0.601</code>.</li>
+      <li><strong>AI Disclosure:</strong> AI coding tools assisted with modular scaffolding, dashboard UI, and formatting; all modeling design, zero-leakage validation, and error analyses were verified by the team.</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>
