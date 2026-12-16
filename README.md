@@ -26,7 +26,7 @@ To evaluate the core solution within an 8–10 minute judging window, inspect th
 2. **8-Minute Pitch & Defense Guide:** Read [`docs/presentation_script_8min.md`](docs/presentation_script_8min.md) (slide-by-slide walkthrough and concise Q&A).
 3. **Core Pipeline & Reproducibility:** Inspect [`src/smart_event/`](src/smart_event/) and run `pytest tests/ -v` (`6/6` automated tests passing).
 
-**Optional Secondary References** *(deeper technical background, not required for the 8-minute overview)*: [`docs/iwise_submission_brief.md`](docs/iwise_submission_brief.md) (portal submission template), [`reports/final_modeling_report_en.html`](reports/final_modeling_report_en.html), [`reports/presentation_analysis_guide_en.html`](reports/presentation_analysis_guide_en.html), and [`notebooks/01_eda_and_data_audit.ipynb`](notebooks/01_eda_and_data_audit.ipynb).
+**Optional Secondary References** *(deeper technical background, not required for the 8-minute overview)*: [`reports/final_modeling_report_en.html`](reports/final_modeling_report_en.html), [`reports/presentation_analysis_guide_en.html`](reports/presentation_analysis_guide_en.html), and [`notebooks/01_eda_and_data_audit.ipynb`](notebooks/01_eda_and_data_audit.ipynb).
 
 ---
 
@@ -113,7 +113,6 @@ Compared fairly against the realistic **Static Historical Rate** policy (as well
 ├── configs/default.yaml                  # Pipeline, split, calibration & cost parameters
 ├── data/raw/educational_events.csv       # Simulated educational benchmark (14,075 rows)
 ├── docs/
-│   ├── iwise_submission_brief.md         # iWISE portal submission answers & AI disclosure
 │   └── presentation_script_8min.md       # Primary 8-minute slide structure & judge Q&A
 ├── notebooks/01_eda_and_data_audit.ipynb # Secondary: executed English EDA & integrity audit notebook
 ├── reports/
