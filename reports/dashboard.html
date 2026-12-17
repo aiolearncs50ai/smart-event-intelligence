@@ -60,6 +60,18 @@
   .pbar-fill { height: 100%; border-radius: 99px; }
   .live-result { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: center; }
   @media (max-width: 760px) { .live-result { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .explain-box { margin-top: 14px; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; }
+  .explain-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .explain-head h3 { margin: 0; font-size: 13.5px; color: var(--text); }
+  .explain-head span { font-size: 11.5px; color: var(--muted); }
+  .explain-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 760px) { .explain-cols { grid-template-columns: minmax(0, 1fr); } }
+  .exp-col-title { font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+  .exp-row { display: grid; grid-template-columns: minmax(0, 1fr) 90px 58px; gap: 8px; align-items: center; margin-bottom: 7px; font-size: 12px; }
+  .exp-lbl { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .exp-track { height: 8px; background: #f1f5f9; border-radius: 99px; overflow: hidden; }
+  .exp-fill { height: 100%; border-radius: 99px; }
+  .exp-val { text-align: right; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-weight: 700; font-size: 11.5px; }
 </style>
 </head>
 <body>
@@ -164,6 +176,7 @@
         <div><span class="ctrl-label">City Tier</span><select id="ltCity"><option value="local">Local</option><option value="regional">Regional</option><option value="remote">Remote</option></select></div>
       </div>
       <div class="live-result" id="liveResult"></div>
+      <div class="explain-box" id="liveExplain"></div>
     </div>
 
     <div class="card">
@@ -428,13 +441,76 @@ function scoreSingle(scorer, numMap, catMap) {
   return Math.min(0.999, Math.max(0.001, calP));
 }
 
+function explainSingle(scorer, numMap, catMap, leadD, price, priorRegs, priorAtt, openRate, cap) {
+  const contribs = {};
+  let wIdx = 0;
+  scorer.numeric_features.forEach((fname, i) => {
+    const raw = numMap[fname] ?? scorer.num_medians[i];
+    const scaled = (raw - scorer.num_means[i]) / (scorer.num_scales[i] || 1.0);
+    contribs[fname] = scaled * scorer.coef[wIdx++];
+  });
+  scorer.categorical_features.forEach((cname, i) => {
+    const cats = scorer.cat_categories[i];
+    const ws = cats.map(() => scorer.coef[wIdx++]);
+    const meanW = ws.length ? ws.reduce((a, b) => a + b, 0) / ws.length : 0;
+    const val = catMap[cname] || "";
+    const hit = cats.indexOf(val);
+    if (hit >= 0) contribs["cat:" + cname] = ws[hit] - meanW;
+  });
+
+  const items = [
+    { label: `Calendar: ${catMap.calendar_invite_status}`, v: contribs["cat:calendar_invite_status"] || 0 },
+    { label: `Reg Status: ${catMap.registration_status}`, v: contribs["cat:registration_status"] || 0 },
+    { label: `Event Type: ${catMap.event_type}`, v: contribs["cat:event_type"] || 0 },
+    { label: `Format: ${catMap.format}`, v: contribs["cat:format"] || 0 },
+    { label: `City Tier: ${catMap.city_tier}`, v: contribs["cat:city_tier"] || 0 },
+    { label: `Reminder Open Rate (${(openRate*100).toFixed(0)}%)`, v: (contribs["reminder_open_rate"] || 0) + (contribs["reminder_acknowledged"] || 0) + (contribs["reminder_sent"] || 0) },
+    { label: `Paid / Price ($${price})`, v: (contribs["is_paid"] || 0) + (contribs["ticket_price"] || 0) },
+    { label: `Lead Time (${leadD}d)`, v: (contribs["lead_time_hours"] || 0) + (contribs["log_lead_time_hours"] || 0) },
+    { label: `Prior Attended (${priorAtt}/${priorRegs})`, v: contribs["prior_attended_count"] || 0 },
+    { label: `Prior No-Shows (${Math.max(0, priorRegs - priorAtt)})`, v: contribs["prior_no_show_count"] || 0 },
+    { label: `Venue Capacity (${cap})`, v: contribs["capacity"] || 0 },
+  ].filter(d => Math.abs(d.v) >= 0.015);
+
+  const pos = items.filter(d => d.v > 0).sort((a, b) => b.v - a.v).slice(0, 3);
+  const neg = items.filter(d => d.v < 0).sort((a, b) => a.v - b.v).slice(0, 3);
+  const maxAbs = Math.max(0.25, ...pos.map(d => d.v), ...neg.map(d => Math.abs(d.v)));
+
+  const renderCol = (rows, color, emptyMsg) => rows.length
+    ? rows.map(r => {
+        const w = Math.min(100, (Math.abs(r.v) / maxAbs) * 100).toFixed(0);
+        const sign = r.v >= 0 ? "+" : "";
+        return `<div class="exp-row"><span class="exp-lbl" title="${r.label}">${r.label}</span><div class="exp-track"><div class="exp-fill" style="width:${w}%;background:${color};"></div></div><span class="exp-val" style="color:${color};">${sign}${r.v.toFixed(2)}</span></div>`;
+      }).join("")
+    : `<div style="font-size:12px;color:var(--muted);">${emptyMsg}</div>`;
+
+  return `
+    <div class="explain-head">
+      <h3>Local Feature Explanation (Why This Prediction?)</h3>
+      <span>Log-odds contribution vs. training average (pre-Isotonic calibration)</span>
+    </div>
+    <div class="explain-cols">
+      <div>
+        <div class="exp-col-title" style="color:#059669;">Top Factors Increasing Attendance</div>
+        ${renderCol(pos, "#059669", "No strong positive drivers above baseline.")}
+      </div>
+      <div>
+        <div class="exp-col-title" style="color:#dc2626;">Top Factors Decreasing Attendance</div>
+        ${renderCol(neg, "#dc2626", "No strong risk factors below baseline.")}
+      </div>
+    </div>
+  `;
+}
+
 function runLiveTest() {
   const scorer = TRACKS[curTrackIdx].live_scorer;
   const noticeEl = document.getElementById("liveNotice");
   const resEl = document.getElementById("liveResult");
+  const expEl = document.getElementById("liveExplain");
   if (!scorer) {
     noticeEl.textContent = "Live browser scoring is available for LogisticRegression tracks.";
     resEl.innerHTML = "";
+    expEl.innerHTML = "";
     return;
   }
   noticeEl.textContent = `Scoring with exact trained weights from track: ${TRACKS[curTrackIdx].label} (Calibrator: ${scorer.calibrator.method})`;
@@ -490,6 +566,7 @@ function runLiveTest() {
     <div><div class="kpi-label">Recommended Action Tier</div><div style="margin-top:6px;"><span class="badge ${badgeForTier(tier)}" style="font-size:12px;">${tier}</span></div></div>
     <div><div class="kpi-label">Causal Prior Rate (Smoothed)</div><div class="kpi-val">${(bayesRate*100).toFixed(1)}%</div></div>
   `;
+  expEl.innerHTML = explainSingle(scorer, numMap, catMap, leadD, price, priorRegs, priorAtt, openRate, cap);
 }
 
 function parseCsvText(text) {

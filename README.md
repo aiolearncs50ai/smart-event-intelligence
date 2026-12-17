@@ -2,6 +2,13 @@
 
 An end-to-end machine learning, probability calibration, and stochastic capacity optimization system built for **Challenge 20 (Smart Event Intelligence)**. Before an event takes place, the system estimates calibrated attendance probabilities for each registered participant, classifies attendance status (`Attend` / `Not Attend`), assigns operational action tiers, aggregates individual probabilities into uncertainty-aware event headcount distributions, and recommends cost-optimal capacity and waitlist actions.
 
+> **Start here (5 minutes)**
+> - **Live interactive demo:** [`reports/dashboard.html`](reports/dashboard.html)
+> - **Full empirical results:** [`reports/final_modeling_report_en.html`](reports/final_modeling_report_en.html)
+> - **8-minute presentation script & Q&A:** [`docs/presentation_script_8min.md`](docs/presentation_script_8min.md)
+>
+> All other files in `reports/` and `learning_guide/` are supplementary material.
+
 ---
 
 ## Architecture Overview
@@ -16,17 +23,6 @@ flowchart LR
     P --> O["Event Forecast, CI, Overflow Risk and Waitlist"]
     O --> R["Offline HTML Dashboard and Reports"]
 ```
-
----
-
-## Judge Quick-Start (8-Minute Review)
-
-To evaluate the core solution within an 8–10 minute judging window, inspect these **primary deliverables** first:
-1. **Interactive System Demo:** Open [`reports/dashboard.html`](reports/dashboard.html) (What-If Capacity Simulator, Live Single-Participant Tester, and Batch CSV Uploader).
-2. **8-Minute Pitch & Defense Guide:** Read [`docs/presentation_script_8min.md`](docs/presentation_script_8min.md) (slide-by-slide walkthrough and concise Q&A).
-3. **Core Pipeline & Reproducibility:** Inspect [`src/smart_event/`](src/smart_event/) and run `pytest tests/ -v` (`6/6` automated tests passing).
-
-**Optional Secondary References** *(deeper technical background, not required for the 8-minute overview)*: [`reports/final_modeling_report_en.html`](reports/final_modeling_report_en.html), [`reports/presentation_analysis_guide_en.html`](reports/presentation_analysis_guide_en.html), and [`notebooks/01_eda_and_data_audit.ipynb`](notebooks/01_eda_and_data_audit.ipynb).
 
 ---
 
@@ -75,7 +71,7 @@ Because no official dataset is published publicly for Challenge 20, we combine t
 | **Medical Benchmark — 344 Sessions** | Real (Kaggle) | `logistic_regression` + `isotonic` | `0.726` | `0.672` | `0.280` | `0.583` (`0.898`) | `0.0259` | `3.20` | `84.6% / 97.1%` |
 | **Medical Advance-Only (`lead >= 1d`, 313 Sessions)** | Real (Kaggle) | `logistic_regression` + `isotonic` | `0.601` | `0.565` | `0.125` | `0.756` (`0.851`) | `0.0271` | `3.05` | `85.0% / 97.1%` |
 
-> **Why is Model F1 (`0.583`) lower than the All-Attend Baseline (`0.898`) on Medical Data?** Predicting `Attend` for *every* participant inflates F1 on imbalanced classes (`~80%` attendance) while delivering **zero information** (`Balanced Accuracy = 0.500`, `MCC = 0.000`). Because we tune the binary threshold on **`balanced_accuracy`** (`0.672`, `MCC = 0.280`) to genuinely separate attendees from likely no-shows, F1 intentionally decreases as a direct trade-off—and all event capacity forecasts use continuous calibrated probabilities rather than binary labels.
+Note on F1: thresholds are tuned for Balanced Accuracy, not F1. Because 64–82% of registrants attend, predicting 'Attend' for everyone already gives a high F1 (shown in parentheses) while carrying no information. We therefore treat Balanced Accuracy and MCC as the primary classification metrics, and use the calibrated probabilities directly for capacity decisions.
 
 ### Cold-Start vs. Repeat Participant Breakdown
 
@@ -109,25 +105,26 @@ Compared fairly against the realistic **Static Historical Rate** policy (as well
 
 ```text
 ├── .github/workflows/ci.yml              # GitHub Actions CI running pytest
-├── artifacts/models/                     # Pre-trained calibrated .joblib models (~65 KB total)
 ├── configs/default.yaml                  # Pipeline, split, calibration & cost parameters
 ├── data/raw/educational_events.csv       # Simulated educational benchmark (14,075 rows)
 ├── docs/
-│   └── presentation_script_8min.md       # Primary 8-minute slide structure & judge Q&A
-├── notebooks/01_eda_and_data_audit.ipynb # Secondary: executed English EDA & integrity audit notebook
+│   └── presentation_script_8min.md       # 8-minute presentation script & judge Q&A
+├── notebooks/01_eda_and_data_audit.ipynb # Supplementary: executed EDA & data audit notebook
 ├── reports/
-│   ├── dashboard.html                    # Primary demo: offline dashboard + Live Tester + CSV Upload
-│   ├── final_modeling_report_en.html     # Secondary reference: full benchmark report (English)
-│   └── presentation_analysis_guide_en.html # Secondary reference: extended analysis guide
+│   ├── dashboard.html                    # Live interactive dashboard + Tester + CSV Upload
+│   ├── final_modeling_report_en.html     # Full benchmark & calibration report
+│   └── presentation_analysis_guide_en.html # Supplementary analysis guide
 ├── src/smart_event/                      # Modular Python package
 └── tests/test_pipeline.py                # 6 automated unit & integration tests
 ```
 
-> **Pre-trained Models & Full Reproducibility:** Compact pre-trained model bundles (`artifacts/models/*.joblib`, ~65 KB total) are committed for zero-setup inference via `predict-csv`, and can be regenerated cleanly from scratch at any time with `python -m smart_event.cli run-all` (note: `data/raw/medical_noshow.csv` must be present locally to re-run the Kaggle medical tracks).
+Trained models in `artifacts/` are regenerated by `run-all`; they are not tracked in git.
+
+**Windows (PowerShell):**
 
 ```powershell
 # Activate environment & run full test suite (6/6 passing)
-.venv\Scripts\activate
+.venv\Scripts\Activate.ps1
 pytest tests/ -v
 
 # Reproduce all 4 tracks, figures, metrics, reports & dashboard from scratch
@@ -137,8 +134,43 @@ python -m smart_event.cli run-all
 python -m smart_event.cli predict-csv --input-csv path\to\upcoming_event.csv
 ```
 
-## AI Tools & Attribution Disclosure (iWISE Rule 6.5 Transparency)
-In full compliance with iWISE competition transparency guidelines:
-- **AI Tool(s) Used:** **Antigravity AI Coding Assistant** (agentic IDE coding assistant) was used during development *(if any additional tools were used by team members, list them explicitly in the submission portal)*.
-- **AI-Assisted Parts:** Modular Python package scaffolding (`src/smart_event/`), HTML/CSS/JS/SVG dashboard generation (`src/smart_event/reports/html_dashboard.py`), EDA plotting boilerplate, `.github/workflows/ci.yml`, and Markdown/HTML report formatting.
-- **Human Team Ownership & Independent Verification:** The team defined the Challenge 20 problem formulation and dual-dataset provenance boundary, audited data leakage & confounding (identifying same-day walk-in inflation, SMS selection bias, `unseen_regs` queue shift, and F1 threshold collapse), selected `Balanced Accuracy` / `MCC` / `Static Historical Rate` baselines, and independently verified correctness by running `pytest tests/ -v` (`6/6` passing), inspecting `metrics_summary.json` / `capacity_policy_comparison.csv`, and testing live CSV predictions in `reports/dashboard.html`.
+**Linux / macOS (bash):**
+
+```bash
+# Activate environment & run full test suite (6/6 passing)
+source .venv/bin/activate
+pytest tests/ -v
+
+# Reproduce all 4 tracks, figures, metrics, reports & dashboard from scratch
+python -m smart_event.cli run-all
+
+# Score an unseen targetless event CSV adhering to the canonical schema
+python -m smart_event.cli predict-csv --input-csv path/to/upcoming_event.csv
+```
+
+---
+## AI Tools & Attribution Disclosure
+
+In accordance with the competition's transparency rules, we disclose all use of generative AI in this project.
+
+**Tools used:** Antigravity (Hydrogen model only).
+
+**Where AI assisted**
+- Python code scaffolding and refactoring of the modular package `src/smart_event/` (data adapters, feature engineering, training and reporting modules).
+- Generation of the standalone HTML/SVG dashboard (`reports/dashboard.html`) and the HTML reports and learning guides.
+- Drafting and formatting of documentation (README, presentation script, Persian/English guides).
+- Generation of the simulated educational dataset script (`src/smart_event/data/generator.py`). The resulting dataset is synthetic and is labelled as such everywhere.
+- Unit-test scaffolding (`tests/test_pipeline.py`).
+
+**Where AI was NOT used / human work**
+- Choice of the problem framing, the two-dataset strategy, and the decision to treat the educational data as simulated and the Kaggle medical data as real evidence: [team to confirm].
+- Dataset audit and cleaning decisions on the medical no-show data: [team to confirm].
+- Design of the zero-leakage temporal validation (strictly earlier-event history, GroupKFold by event) and review of the invariance test: [team to confirm].
+- Choice of threshold metric (Balanced Accuracy / MCC instead of F1) and the decision to report the All-Attend baseline: [team to confirm].
+- Review of all reported numbers, limitations, and the written analysis: [team to confirm].
+
+**How we verified AI-generated output**
+- All results are reproducible from scratch with `python -m smart_event.cli run-all`; metrics in the README were checked against `reports/*/metrics_summary.json`.
+- The automated test suite (`pytest tests/`, 6 tests) passes in CI.
+- Every team member reviewed the code and is able to explain it: [team to confirm].
+---

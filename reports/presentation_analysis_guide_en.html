@@ -40,17 +40,19 @@ code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; direction: ltr
   <div class="card">
     <h2>2. Balanced Thresholding &amp; Why Calibration Matters Most</h2>
     <ul>
-      <li>Optimizing F1 alone on imbalanced datasets (74–82% attendance) collapses thresholds toward a trivial All-Attend classifier. Optimizing thresholds on <strong>Balanced Accuracy</strong> yields meaningful binary separation (<code>Balanced Acc = 0.678</code> educational, <code>0.672</code> medical; <code>MCC = 0.345 / 0.280</code>).</li>
-      <li>Capacity management relies on continuous <code>Isotonic</code>-calibrated probabilities (<code>ECE = 0.0245</code> educational, <code>0.0259</code> medical) aggregated via overdispersed Poisson-Binomial distributions.</li>
+      <li>Optimizing F1 alone on imbalanced datasets (64–82% attendance) collapses thresholds toward predicting <code>Attend</code> for everyone, yielding high F1 with zero information.</li>
+      <li><strong>Note on F1 vs. All-Attend:</strong> Tuning thresholds on <strong>Balanced Accuracy</strong> separates attendees from no-shows (<code>Balanced Acc = 0.678</code> educational, <code>0.672</code> medical; <code>MCC = 0.345 / 0.280</code>), so lower F1 (<code>0.583</code> vs. <code>0.898</code> All-Attend on medical data) is an intentional trade-off while capacity decisions rely on continuous calibrated probabilities.</li>
+      <li>Capacity management aggregates <code>Isotonic</code>-calibrated probabilities (<code>ECE = 0.0245</code> educational, <code>0.0259</code> medical) via overdispersed Poisson-Binomial distributions.</li>
     </ul>
   </div>
 
   <div class="card">
     <h2>3. Fair Capacity Cost Reduction &amp; Honest Limitations</h2>
     <ul>
-      <li><strong>Savings vs. Realistic Static Historical Rate:</strong> <strong>~41%</strong> lower cost on unseen educational events (<code>12.62</code> vs. <code>21.37</code>) and <strong>~35%</strong> lower cost on unseen real-world sessions (<code>4.82</code> vs. <code>7.41</code>).</li>
+      <li><strong>Savings vs. Realistic Static Historical Rate:</strong> <strong>~40.9%</strong> lower cost on unseen educational events (<code>12.62</code> vs. <code>21.37</code>) and <strong>~35.0%</strong> lower cost on unseen real-world sessions (<code>4.82</code> vs. <code>7.41</code>).</li>
+      <li><strong>Concrete Scenario (<code>EVT-121</code>):</strong> With capacity <code>152</code> and <code>190</code> registrations (<code>152</code> confirmed + <code>38</code> waitlisted), the model predicts <code>140.17</code> attendees (80% CI: <code>123–158</code>) and recommends promoting <strong>19 waitlisted registrants</strong> (actual turnout: <code>143</code>, error <code>2.83</code>).</li>
       <li><strong>Limitations:</strong> In <code>unseen_regs</code> (late 20% waitlist-heavy tail), queue shift yields <code>ECE = 0.130</code> and <code>65.3% / 83.3%</code> coverage where <code>Mean Only</code> edges out buffered provisioning on mean cost (<code>3.46</code> vs. <code>3.74</code>) at double the overflow rate; validation dispersion <code>phi</code> is clipped to <code>[1.0, 6.0]</code>; and <code>Advance-Only</code> clinical <code>ROC-AUC</code> is <code>0.601</code>.</li>
-      <li><strong>AI Disclosure:</strong> AI coding tools assisted with modular scaffolding, dashboard UI, and formatting; all modeling design, zero-leakage validation, and error analyses were verified by the team.</li>
+      <li><strong>AI Disclosure:</strong> <strong>Antigravity (Hydrogen model only)</strong> assisted with modular code scaffolding, dashboard UI implementation, and documentation formatting; problem framing, data cleaning/leakage audits, metric choices, and full verification (<code>pytest tests/ -v</code>, 6/6 passing) remain team-owned.</li>
     </ul>
   </div>
 </div>
