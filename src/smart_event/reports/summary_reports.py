@@ -91,8 +91,54 @@ def build_final_reports(reports_dir: str | Path = "reports") -> tuple[Path, Path
         ),
     ]
 
+    track_notes = {
+        "educational": (
+            "Tests temporal generalization to 30 completely unseen future educational events (simulated benchmark, 14,075 total registrations). "
+            "Models rich domain attributes—room capacities, waitlists, ticket pricing, calendar invite responses, and email opens—at a T-24h/T-48h pre-event cutoff.",
+            "ارزیابی تعمیم زمانی روی ۳۰ رویداد آینده کاملاً دیده‌نشده در دیتاست شبیه‌سازی‌شده آموزشی (۱۴,۰۷۵ ثبت‌نام) با ویژگی‌های کامل ظرفیت، لیست انتظار، قیمت بلیت، تقویم و ایمیل در برش T-24h/T-48h.",
+            "Strong probability calibration (ECE = 0.0245) keeps headcount intervals well aligned (80.0% / 96.7%), cutting mean operational cost by ~40.9% versus the realistic Static Historical Rate baseline (12.62 vs. 21.37).",
+            "کالیبراسیون دقیق (ECE = 0.0245) باعث پوشش دقیق بازه‌ها (۸۰.۰٪ و ۹۶.۷٪) و کاهش ~۴۰.۹٪ هزینه عملیاتی نسبت به نرخ ثابت تاریخی (12.62 در برابر 21.37) شده است.",
+        ),
+        "educational_unseen_regs": (
+            "Stress-tests predicting the late 20% tail of registrations inside already-open events (heavy waitlist concentration and late signups). "
+            "This intra-event split exposes how queue distribution shift affects calibration and interval coverage.",
+            "تست استرس روی ۲۰٪ انتهای ثبت‌نام‌ها درون رویدادهای در حال برگزاری (سهم بالای لیست انتظار و ثبت‌نام‌های دیرهنگام) برای سنجش اثر تغییر ترکیب صف.",
+            "Honest caveat: queue shift elevates ECE to 0.1299 and narrows interval coverage (65.3% / 83.3%). While Mean Only has slightly lower mean cost (3.46 vs. 3.74), Smart Buffer cuts the overflow event rate by 56.7% (8.7% vs. 20.0%) and wins on total cost whenever overflow penalty exceeds 3.93x.",
+            "محدودیت صادقانه: تغییر ترکیب صف باعث ECE = 0.1299 و پوشش ۶۵.۳٪/۸۳.۳٪ می‌شود. هرچند Mean Only هزینه میانگین کمی کمتری دارد (3.46 vs 3.74)، بافر هوشمند نرخ رویدادهای سرریز را ۵۶.۷٪ کاهش می‌دهد (۸.۷٪ vs ۲۰.۰٪) و در جریمه بالای 3.93x از نظر هزینه هم برنده است.",
+        ),
+        "medical_noshow_benchmark": (
+            "Real-world empirical proof using the public Kaggle Medical Appointment No-Shows dataset (110,527 appointments, 6 invalid rows removed, 1,722+ Neighbourhood × AppointmentDay sessions with ≥10 signups). "
+            "Demonstrates that the exact same pipeline generalizes to noisy real human attendance behavior.",
+            "شواهد کاملاً واقعی دنیای بیرون روی دیتاست عمومی کگل Medical No-Shows (۱۱۰,۵۲۷ نوبت واقعی، حذف ۶ سطر نامعتبر، بیش از ۱,۷۲۲ جلسه بالای ۱۰ نفر) برای اثبات عملکرد روی رفتار واقعی انسان‌ها.",
+            "Calibrated probabilities achieve ECE = 0.0259 and ~35.0% lower operational cost than Static Historical Rate (4.82 vs. 7.41). Because ~80% attend, F1 (0.583) intentionally sits below the uninformative All-Attend baseline (0.898, MCC = 0.000) so the Balanced-Accuracy threshold actually separates no-shows (Bal. Acc = 0.672, MCC = 0.280).",
+            "احتمال‌های کالیبره به ECE = 0.0259 و کاهش ~۳۵.۰٪ هزینه نسبت به نرخ ثابت تاریخی (4.82 vs 7.41) رسیده‌اند. چون ~۸۰٪ حاضر می‌شوند، پایین‌تر بودن F1 مدل (0.583 در برابر 0.898 خط پایه همه-Attend) عمدی است تا آستانه متعادل واقعاً غایبان را جدا کند (Bal. Acc = 0.672, MCC = 0.280).",
+        ),
+        "medical_noshow_advance_only": (
+            "Isolates true advance bookings (lead_days >= 1, excluding the 34.9% same-day walk-ins that attend at 95.4%). "
+            "This removes walk-in inflation and exposes the minimal-feature predictability floor of real clinical logs lacking calendar invites or email opens.",
+            "جداسازی نوبت‌های واقعاً پیش‌ازموعد (lead >= 1 روز، با حذف ۳۴.۹٪ مراجعات همان‌روز که ۹۵.۴٪ حضور دارند) برای اندازه‌گیری کف پیش‌بینی روی داده‌های حداقلی بدون تقویم و ایمیل.",
+            "Even without engagement signals, the pipeline preserves strong calibration (ECE = 0.0271) and reliable coverage (85.0% / 97.1%). The modest ROC-AUC (0.601) highlights why pre-event commitment signals (invite RSVP, reminder opens) are essential for high-resolution individual ranking.",
+            "حتی بدون سیگنال‌های تعامل، کالیبراسیون (ECE = 0.0271) و پوشش بازه‌ها (۸۵.۰٪ و ۹۷.۱٪) عالی باقی می‌ماند. ROC-AUC برابر 0.601 نشان می‌دهد وجود سیگنال‌های تعهد قبل از رویداد (تایید تقویم و ایمیل) چقدر در تفکیک فردی اثرگذار است.",
+        ),
+    }
+
     en_sections = []
     fa_sections = []
+
+    en_intro = """
+    <section class="card intro-box">
+      <h2>Executive Guide: How to Read This Report</h2>
+      <p>This report evaluates <strong>Smart Event Intelligence (Challenge 20)</strong> across <strong>four strictly separated tracks</strong> so simulated domain benchmarks and real-world behavioral evidence are never conflated. All models are compared via 5-fold <code>GroupKFold</code> grouped by <code>event_id</code>, calibrated strictly on out-of-fold predictions, and tested chronologically on unseen future events or late-queue registrations.</p>
+      <p><strong>Key takeaway across every track:</strong> Regularized <code>Logistic Regression + Isotonic Calibration</code> achieves the strongest balance of ranking (<code>ROC-AUC</code>), honest probabilities (<code>ECE &lt; 0.03</code> on all three event-level holdouts), and operational cost savings (<strong>~40.9%</strong> simulated educational, <strong>~35.0%</strong> real-world Kaggle vs. the realistic <em>Static Historical Rate</em> baseline).</p>
+    </section>
+    """
+    fa_intro = """
+    <section class="card intro-box">
+      <h2>راهنمای سریع خواندن این گزارش</h2>
+      <p>این گزارش سیستم <strong>Smart Event Intelligence (چالش ۲۰)</strong> را در <strong>۴ ترک کاملاً مجزا</strong> ارزیابی می‌کند تا بنچمارک شبیه‌سازی‌شده آموزشی با شواهد واقعی کگل قاطی نشود. همه مدل‌ها با اعتبارسنجی <code>GroupKFold</code> گروه‌بندی‌شده روی <code>event_id</code> مقایسه شده و روی رویدادهای آینده کاملاً دیده‌نشده تست شده‌اند.</p>
+      <p><strong>نتیجه اصلی:</strong> ترکیب <code>Logistic Regression + Isotonic Calibration</code> بهترین تعادل بین تفکیک، کالیبراسیون دقیق (<code>ECE &lt; 0.03</code> در هر سه ترک سطح رویداد) و کاهش هزینه عملیاتی (<strong>~۴۰.۹٪</strong> در آموزشی و <strong>~۳۵.۰٪</strong> در جلسات واقعی نسبت به <em>نرخ ثابت تاریخی</em>) را ایجاد می‌کند.</p>
+    </section>
+    """
 
     for tag, en_title, fa_title in track_defs:
         base = rdir / tag
@@ -104,19 +150,54 @@ def build_final_reports(reports_dir: str | Path = "reports") -> tuple[Path, Path
         em = s["event_test_metrics"]
         lb = pd.read_csv(base / "model_leaderboard.csv")
         pol = pd.read_csv(base / "capacity_policy_comparison.csv")
+        note_en, note_fa, take_en, take_fa = track_notes.get(tag, ("", "", "", ""))
+
+        fig_specs = [
+            (
+                "roc_pr_curves.png",
+                "ROC & Precision-Recall Curves",
+                "منحنی‌های ROC و Precision-Recall",
+                f"Evaluates how well the calibrated classifier ranks actual attendees ahead of no-shows across every possible threshold. ROC-AUC = {im['roc_auc']:.3f} (0.50 = random chance) and PR-AUC = {im['pr_auc']:.3f} summarize discrimination without committing to a single cutoff.",
+                f"نشان می‌دهد مدل در تمام آستانه‌های ممکن چقدر خوب حاضران واقعی را بالاتر از غایبان رتبه‌بندی می‌کند. ROC-AUC = {im['roc_auc']:.3f} (مقدار 0.50 یعنی شانسی) و PR-AUC = {im['pr_auc']:.3f} دقت تفکیک مستقل از آستانه را می‌سنجند.",
+            ),
+            (
+                "calibration_curve.png",
+                "Probability Reliability Diagram",
+                "نمودار کالیبراسیون احتمالات",
+                f"Compares predicted attendance probabilities against actual turnout rates in binned buckets. Points hugging the dashed y = x diagonal indicate trustworthy, summable probabilities (Isotonic calibration achieved ECE = {im['ece']:.4f} and Brier = {im['brier_score']:.4f}).",
+                f"احتمال پیش‌بینی‌شده را با درصد حضور واقعی در سطل‌های مختلف مقایسه می‌کند. نزدیک بودن نقاط به خط قطری y = x یعنی احتمال‌ها واقعی و قابل جمع زدن هستند (ECE = {im['ece']:.4f} و Brier = {im['brier_score']:.4f}).",
+            ),
+            (
+                "event_forecasts.png",
+                "Event Headcount & Uncertainty Coverage",
+                "پیش‌بینی جمعیت رویداد و پوشش بازه عدم قطعیت",
+                f"Compares forecasted Poisson-Binomial headcount (with empirical overdispersion φ = {s['overdispersion_phi']:.2f}) against actual turnout across {int(em['n_events'])} unseen events. Event MAE = {em['event_mae']:.2f} attendees, with 80% / 95% interval coverage of {em['picp_80']:.1%} / {em['picp_95']:.1%}.",
+                f"تعداد پیش‌بینی‌شده با توزیع Poisson-Binomial (و ضریب بیش‌پراکندگی φ = {s['overdispersion_phi']:.2f}) را با حضور واقعی در {int(em['n_events'])} رویداد دیده‌نشده مقایسه می‌کند. خطای میانگین = {em['event_mae']:.2f} نفر و پوشش بازه ۸۰٪ / ۹۵٪ برابر {em['picp_80']:.1%} / {em['picp_95']:.1%} است.",
+            ),
+            (
+                "shap_summary.png",
+                "SHAP Feature Importance",
+                "اهمیت ویژگی‌ها با SHAP",
+                "Ranks which participant and event features shift attendance odds the most (positive vs. negative impact). Remember that SHAP explains predictive correlation—not necessarily causal intervention effect (e.g., SMS selection bias in clinical data).",
+                "مشخص می‌کند کدام ویژگی‌های شرکت‌کننده و رویداد بیشترین سهم را در بالا یا پایین بردن شانس حضور داشته‌اند. به یاد داشته باشید SHAP همبستگی پیش‌بینی را نشان می‌دهد، نه الزاماً علیت مداخله (مثل سوگیری پیامک در داده پزشکی).",
+            ),
+        ]
 
         figs_html_en = ""
         figs_html_fa = ""
-        for fname, cap_en, cap_fa in [
-            ("roc_pr_curves.png", "ROC & Precision-Recall Curves", "منحنی‌های ROC و Precision-Recall"),
-            ("calibration_curve.png", "Probability Reliability Diagram", "نمودار کالیبراسیون احتمالات"),
-            ("event_forecasts.png", "Event Headcount & Uncertainty Coverage", "پیش‌بینی جمعیت رویداد و پوشش بازه عدم قطعیت"),
-            ("shap_summary.png", "SHAP Feature Importance", "اهمیت ویژگی‌ها با SHAP"),
-        ]:
+        for fname, cap_en, cap_fa, desc_en, desc_fa in fig_specs:
             b64 = _b64_img(base / "figures" / fname)
             if b64:
-                figs_html_en += f'<div class="fig-card"><div class="fig-cap">{cap_en}</div><img src="data:image/png;base64,{b64}" alt="{cap_en}"></div>'
-                figs_html_fa += f'<div class="fig-card"><div class="fig-cap">{cap_fa}</div><img src="data:image/png;base64,{b64}" alt="{cap_fa}"></div>'
+                figs_html_en += (
+                    f'<div class="fig-card"><div class="fig-cap">{cap_en}</div>'
+                    f'<img src="data:image/png;base64,{b64}" alt="{cap_en}">'
+                    f'<p class="fig-note">{desc_en}</p></div>'
+                )
+                figs_html_fa += (
+                    f'<div class="fig-card"><div class="fig-cap">{cap_fa}</div>'
+                    f'<img src="data:image/png;base64,{b64}" alt="{cap_fa}">'
+                    f'<p class="fig-note">{desc_fa}</p></div>'
+                )
 
         cb = s.get("cohort_breakdown", {})
         cohort_html_en = ""
@@ -140,8 +221,16 @@ def build_final_reports(reports_dir: str | Path = "reports") -> tuple[Path, Path
                         "MCC": f"{m.get('mcc', 0.0):.3f}", "ECE": f"{m['ece']:.4f}",
                     })
             if c_rows_en:
-                cohort_html_en = f"<h3>Cold-Start vs. Repeat Participant Performance</h3>{pd.DataFrame(c_rows_en).to_html(index=False, classes='clean-table')}"
-                cohort_html_fa = f"<h3>عملکرد تفکیکی: تازه‌واردها در برابر شرکت‌کنندگان باسابقه</h3>{pd.DataFrame(c_rows_fa).to_html(index=False, classes='clean-table')}"
+                cohort_html_en = (
+                    f"<h3>Cold-Start vs. Repeat Participant Performance</h3>"
+                    f"<p class='sec-note'>Bayesian smoothing stabilizes predictions for first-time registrants with zero prior history alongside experienced repeat visitors.</p>"
+                    f"{pd.DataFrame(c_rows_en).to_html(index=False, classes='clean-table')}"
+                )
+                cohort_html_fa = (
+                    f"<h3>عملکرد تفکیکی: تازه‌واردها در برابر شرکت‌کنندگان باسابقه</h3>"
+                    f"<p class='sec-note'>اسموتینگ بیزی باعث می‌شود حتی افراد تازه‌وارد بدون سابقه قبلی هم پیش‌بینی پایدار و کالیبره‌ای دریافت کنند.</p>"
+                    f"{pd.DataFrame(c_rows_fa).to_html(index=False, classes='clean-table')}"
+                )
 
         bal_acc = im.get("balanced_accuracy", 0.5)
         mcc = im.get("mcc", 0.0)
@@ -151,6 +240,7 @@ def build_final_reports(reports_dir: str | Path = "reports") -> tuple[Path, Path
             f"""
             <section class="card">
               <h2>{en_title}</h2>
+              <p class="track-desc">{note_en}</p>
               <div class="kpi-grid">
                 <div class="kpi"><div class="kl">Best Model</div><div class="kv">{s['best_model']} ({s['calibration_method']})</div></div>
                 <div class="kpi"><div class="kl">ROC-AUC / PR-AUC</div><div class="kv">{im['roc_auc']:.3f} / {im['pr_auc']:.3f}</div></div>
@@ -159,17 +249,21 @@ def build_final_reports(reports_dir: str | Path = "reports") -> tuple[Path, Path
                 <div class="kpi"><div class="kl">ECE / Event MAE ({int(em['n_events'])})</div><div class="kv">{im['ece']:.4f} / {em['event_mae']:.2f} ppl</div></div>
                 <div class="kpi"><div class="kl">80% / 95% Coverage (&phi;={s['overdispersion_phi']:.2f})</div><div class="kv">{em['picp_80']:.1%} / {em['picp_95']:.1%}</div></div>
               </div>
+              <div class="takeaway"><strong>Key Takeaway:</strong> {take_en}</div>
               <div class="two-col">
                 <div>
                   <h3>Validation Model Leaderboard</h3>
+                  <p class="sec-note">Models are ranked on out-of-fold validation calibration quality (Brier score) across 5-fold <code>GroupKFold</code> splits by event.</p>
                   {_format_leaderboard(lb, fa=False).to_html(index=False, classes='clean-table')}
                 </div>
                 <div>
                   <h3>Capacity Policy Cost Comparison</h3>
+                  <p class="sec-note">Evaluated using asymmetric operational penalties (<code>overflow = 2.5×</code>, <code>empty seat = 1.0×</code>) against the realistic Static Historical Rate policy.</p>
                   {_format_policy(pol, fa=False).to_html(index=False, classes='clean-table')}
                 </div>
               </div>
               {cohort_html_en}
+              <h3>Diagnostic Charts &amp; Interpretations</h3>
               <div class="fig-grid">{figs_html_en}</div>
             </section>
             """
@@ -179,6 +273,7 @@ def build_final_reports(reports_dir: str | Path = "reports") -> tuple[Path, Path
             f"""
             <section class="card">
               <h2>{fa_title}</h2>
+              <p class="track-desc">{note_fa}</p>
               <div class="kpi-grid">
                 <div class="kpi"><div class="kl">مدل برتر</div><div class="kv">{s['best_model']} ({s['calibration_method']})</div></div>
                 <div class="kpi"><div class="kl">ROC-AUC / PR-AUC</div><div class="kv">{im['roc_auc']:.3f} / {im['pr_auc']:.3f}</div></div>
@@ -187,17 +282,21 @@ def build_final_reports(reports_dir: str | Path = "reports") -> tuple[Path, Path
                 <div class="kpi"><div class="kl">ECE / خطای رویداد ({int(em['n_events'])})</div><div class="kv">{im['ece']:.4f} / {em['event_mae']:.2f} نفر</div></div>
                 <div class="kpi"><div class="kl">پوشش ۸۰٪ / ۹۵٪ (&phi;={s['overdispersion_phi']:.2f})</div><div class="kv">{em['picp_80']:.1%} / {em['picp_95']:.1%}</div></div>
               </div>
+              <div class="takeaway"><strong>جمع‌بندی این ترک:</strong> {take_fa}</div>
               <div class="two-col">
                 <div>
                   <h3>جدول مقایسه مدل‌ها (Validation)</h3>
+                  <p class="sec-note">مرتب‌شده بر اساس خطای کالیبراسیون (Brier) روی پیش‌بینی‌های <code>Out-of-Fold</code> در <code>GroupKFold</code> ۵تایی.</p>
                   {_format_leaderboard(lb, fa=True).to_html(index=False, classes='clean-table')}
                 </div>
                 <div>
                   <h3>مقایسه هزینه سیاست‌های ظرفیت (تست)</h3>
+                  <p class="sec-note">با هزینه نامتقارن (<code>سرریز = 2.5×</code>، <code>صندلی خالی = 1.0×</code>) در برابر سیاست واقع‌بینانه نرخ ثابت تاریخی.</p>
                   {_format_policy(pol, fa=True).to_html(index=False, classes='clean-table')}
                 </div>
               </div>
               {cohort_html_fa}
+              <h3>نمودارهای تحلیلی و تفسیر هر کدام</h3>
               <div class="fig-grid">{figs_html_fa}</div>
             </section>
             """
@@ -254,20 +353,35 @@ def build_final_reports(reports_dir: str | Path = "reports") -> tuple[Path, Path
     .fig-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px; background: #fff; }
     .fig-cap { font-size: 12.5px; font-weight: 700; color: #334155; margin-bottom: 6px; }
     .fig-card img { width: 100%; height: auto; display: block; border-radius: 6px; }
-    code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; direction: ltr; display: inline-block; }
+    .intro-box { background: #eff6ff; border-color: #bfdbfe; }
+    .intro-box p { margin: 8px 0; color: #1e293b; font-size: 13.8px; }
+    .track-desc { margin: 0 0 12px; color: #475569; font-size: 13.6px; }
+    .takeaway { background: #ecfdf5; border-inline-start: 4px solid #059669; border-radius: 8px; padding: 10px 14px; margin: 0 0 16px; color: #064e3b; font-size: 13.4px; }
+    .sec-note { margin: 0 0 8px; color: #64748b; font-size: 12.6px; line-height: 1.65; }
+    .fig-note { margin: 8px 0 0; color: #475569; font-size: 12.4px; line-height: 1.65; background: #f8fafc; padding: 8px 10px; border-radius: 6px; }
+    code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; direction: ltr; display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+    @media (max-width: 640px) {
+      .wrap { padding: 12px 10px 32px; }
+      .hero { padding: 16px 14px; border-radius: 12px; }
+      .hero h1 { font-size: 17px; line-height: 1.45; }
+      .card { padding: 14px 12px; }
+      .card h2 { font-size: 15.5px; }
+      .clean-table { display: block; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .clean-table th, .clean-table td { white-space: nowrap; }
+    }
     """
 
     font_link = '<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet">'
 
     en_path = rdir / "final_modeling_report_en.html"
     en_path.write_text(
-        f"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>Smart Event Intelligence — Final Report</title><style>{css}</style></head><body><div class='wrap'><div class='hero'><h1>Challenge 20: Smart Event Intelligence — Modeling, Calibration &amp; Capacity Report</h1><p>Comprehensive evaluation across simulated educational benchmarks and real-world Kaggle behavioral evidence.</p></div>{''.join(en_sections)}{lim_en}</div></body></html>",
+        f"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>Smart Event Intelligence — Final Report</title><style>{css}</style></head><body><div class='wrap'><div class='hero'><h1>Challenge 20: Smart Event Intelligence — Modeling, Calibration &amp; Capacity Report</h1><p>Comprehensive evaluation across simulated educational benchmarks and real-world Kaggle behavioral evidence.</p></div>{en_intro}{''.join(en_sections)}{lim_en}</div></body></html>",
         encoding="utf-8",
     )
 
     fa_path = rdir / "final_modeling_report_fa.html"
     fa_path.write_text(
-        f"<!DOCTYPE html><html lang='fa' dir='rtl'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'>{font_link}<title>گزارش نهایی مدل‌سازی و ظرفیت — چالش ۲۰</title><style>{css}</style></head><body><div class='wrap'><div class='hero'><h1>چالش ۲۰: هوش هوشمند رویداد — گزارش نهایی مدل‌سازی، کالیبراسیون و مدیریت ظرفیت</h1><p>ارزیابی جامع روی دیتاست شبیه‌سازی‌شده آموزشی و بنچمارک واقعی کگل (با مقایسه خط پایه همه-Attend و محدودیت‌ها).</p></div>{''.join(fa_sections)}{lim_fa}</div></body></html>",
+        f"<!DOCTYPE html><html lang='fa' dir='rtl'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'>{font_link}<title>گزارش نهایی مدل‌سازی و ظرفیت — چالش ۲۰</title><style>{css}</style></head><body><div class='wrap'><div class='hero'><h1>چالش ۲۰: هوش هوشمند رویداد — گزارش نهایی مدل‌سازی، کالیبراسیون و مدیریت ظرفیت</h1><p>ارزیابی جامع روی دیتاست شبیه‌سازی‌شده آموزشی و بنچمارک واقعی کگل (با مقایسه خط پایه همه-Attend و محدودیت‌ها).</p></div>{fa_intro}{''.join(fa_sections)}{lim_fa}</div></body></html>",
         encoding="utf-8",
     )
     return en_path, fa_path

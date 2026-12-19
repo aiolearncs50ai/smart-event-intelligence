@@ -170,6 +170,27 @@ def add_causal_history_features(
                     prev_att = float(att_vals[b_i])
                 prev_reg_dt = reg_dts[b_i]
 
+    # Targetless inference fallback: preserve pre-aggregated causal counts if supplied in input
+    if not has_target and float(prior_regs.sum()) == 0.0 and "prior_registrations_count" in out.columns:
+        pre_regs = pd.to_numeric(out["prior_registrations_count"], errors="coerce").fillna(0.0).clip(lower=0.0).to_numpy()
+        att_col = "prior_attended_count" if "prior_attended_count" in out.columns else (
+            "prior_attendances_count" if "prior_attendances_count" in out.columns else None
+        )
+        if pre_regs.sum() > 0.0 and att_col is not None:
+            pre_att = np.minimum(
+                pre_regs,
+                pd.to_numeric(out[att_col], errors="coerce").fillna(0.0).clip(lower=0.0).to_numpy(),
+            )
+            prior_regs = pre_regs
+            prior_att = pre_att
+            last_att = np.where(prior_regs == 0.0, -1.0, np.where(prior_att > 0.0, 1.0, 0.0))
+            days_col = "days_since_last_registration" if "days_since_last_registration" in out.columns else (
+                "days_since_last_interaction" if "days_since_last_interaction" in out.columns else None
+            )
+            if days_col is not None:
+                raw_days = pd.to_numeric(out[days_col], errors="coerce").fillna(-1.0).to_numpy()
+                days_since_last = np.where(prior_regs == 0.0, -1.0, np.where(raw_days >= 0.0, raw_days, 21.0))
+
     out["prior_registrations_count"] = prior_regs
     out["prior_attended_count"] = prior_att
     out["prior_no_show_count"] = np.maximum(0.0, prior_regs - prior_att)

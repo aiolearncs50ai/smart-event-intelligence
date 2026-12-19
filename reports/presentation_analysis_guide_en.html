@@ -6,55 +6,91 @@
 <title>Analytical Brief &amp; Presentation Guide — Challenge 20</title>
 <style>
 *, *::before, *::after { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; background: #f1f5f9; color: #0f172a; font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif; line-height: 1.85; overflow-x: hidden; }
+html, body { margin: 0; padding: 0; background: #f1f5f9; color: #0f172a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif; line-height: 1.78; overflow-x: hidden; }
 .wrap { max-width: 1040px; margin: 0 auto; padding: 26px 20px 48px; }
-.hero { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #fff; padding: 24px 28px; border-radius: 14px; margin-bottom: 22px; box-shadow: 0 6px 18px rgba(15,23,42,0.12); }
-.hero h1 { margin: 0; font-size: 22px; }
-.hero p { margin: 6px 0 0; color: #cbd5e1; font-size: 13.5px; }
+.hero { background: linear-gradient(135deg, #0f172a, #1e3a8a); color: #fff; padding: 26px 30px; border-radius: 14px; margin-bottom: 22px; box-shadow: 0 6px 18px rgba(15,23,42,0.12); }
+.hero h1 { margin: 0; font-size: 23px; line-height: 1.35; }
+.hero p { margin: 8px 0 0; color: #cbd5e1; font-size: 14px; }
 .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 22px 26px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
 h2 { color: #1e3a8a; margin: 0 0 12px; font-size: 18px; border-bottom: 2px solid #eff6ff; padding-bottom: 8px; }
 h3 { color: #0f172a; margin: 16px 0 6px; font-size: 15px; }
-.callout { background: #eff6ff; border-radius: 9px; padding: 12px 16px; margin: 12px 0; border-inline-start: 4px solid #2563eb; }
-.qa { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 12px 16px; margin: 10px 0; }
-.qa strong { color: #1e3a8a; }
-ul, ol { padding-inline-start: 22px; margin: 8px 0; }
+p { margin: 0 0 12px; color: #334155; font-size: 14.5px; }
+.callout { background: #eff6ff; border-radius: 9px; padding: 13px 16px; margin: 12px 0; border-left: 4px solid #2563eb; color: #1e3a8a; font-size: 14px; }
+.ok-box { background: #ecfdf5; border-radius: 9px; padding: 13px 16px; margin: 12px 0; border-left: 4px solid #059669; color: #064e3b; font-size: 14px; }
+.qa { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 12px 16px; margin: 10px 0; font-size: 14px; color: #334155; }
+.qa strong { color: #1e3a8a; display: block; margin-bottom: 4px; }
+ul, ol { padding-left: 22px; margin: 8px 0 12px; color: #334155; font-size: 14.2px; }
 li { margin-bottom: 6px; }
-code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; direction: ltr; display: inline-block; font-size: 13px; }
+table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13.5px; }
+th, td { border-bottom: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; }
+th { background: #eff6ff; color: #1e3a8a; font-weight: 700; }
+code { background: #f1f5f9; color: #312e81; padding: 2px 6px; border-radius: 4px; font-size: 12.8px; max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .wrap { padding: 14px 12px 36px; }
+  .hero { padding: 18px 16px; border-radius: 12px; }
+  .hero h1 { font-size: 18px; line-height: 1.4; }
+  .card { padding: 16px 15px; }
+  h2 { font-size: 16px; }
+  p, li, .qa { font-size: 13.8px; }
+  table { display: block; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  th, td { white-space: nowrap; }
+}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="hero">
-    <h1>Challenge 20: Smart Event Intelligence — Analytical Insights &amp; Transparent Scope</h1>
-    <p>Methodological rationale, fair operational benchmarks (~41% / ~35% vs. Static Rate), limitations, and AI disclosure</p>
+    <h1>Challenge 20: Smart Event Intelligence — Analytical Brief &amp; Judge Defense Guide</h1>
+    <p>Design rationale, calibrated probability evaluation, fair operational benchmarks (~40.9% / ~35.0% vs. Static Rate), worked EVT-121 case study, honest limitations, and AI disclosure.</p>
   </div>
 
-  <div class="card">
-    <h2>1. Transparent Data Provenance (Simulated vs. Real-World)</h2>
+  <section class="card">
+    <h2>1. Executive Summary &amp; Dual-Dataset Transparency</h2>
+    <p>Educational organizations face an asymmetric planning problem: overestimating turnout wastes venue and catering budget, whereas underestimating turnout causes room overflow or missed waitlist promotions. Because no public dataset for Challenge 20 is released, our solution separates domain-specific evaluation from real-world behavioral proof across two clearly labeled datasets:</p>
     <ul>
-      <li><strong>Simulated Educational Dataset (<code>educational_events.csv</code>):</strong> 14,075 synthetic registrations across 150 events explicitly constructed to evaluate domain attributes (capacity, waitlists, ticket pricing, calendar invite status, email opens) at a T-24h/T-48h pre-event operational cutoff.</li>
-      <li><strong>Real-World Empirical Evidence (<code>medical_noshow.csv</code>):</strong> 110,527 real Kaggle appointment records across 1,722+ sessions, including an <code>Advance-Only (lead &gt;= 1d)</code> evaluation isolating pure advance predictability without same-day walk-ins.</li>
+      <li><strong>Simulated Educational Benchmark (<code>educational_events.csv</code>):</strong> 14,075 synthetic registrations across 150 chronological events modeling educational features unavailable together in public data (fixed room capacity, waitlists, ticket pricing, calendar invite RSVPs, and email open rates) at a <strong>T-24h / T-48h pre-event operational cutoff</strong>.</li>
+      <li><strong>Real-World Empirical Evidence (<code>medical_noshow.csv</code>, Kaggle):</strong> 110,527 real human appointment records across 1,722+ sessions (24,379 repeat visitors; 6 invalid rows removed). Crucially, we evaluate both all sessions and an <strong>Advance-Only (<code>lead &gt;= 1d</code>)</strong> track that excludes 34.9% same-day walk-ins (95.4% attendance) and isolates SMS selection bias (<code>r = -0.126</code>).</li>
     </ul>
-  </div>
+  </section>
 
-  <div class="card">
-    <h2>2. Balanced Thresholding &amp; Why Calibration Matters Most</h2>
-    <ul>
-      <li>Optimizing F1 alone on imbalanced datasets (64–82% attendance) collapses thresholds toward predicting <code>Attend</code> for everyone, yielding high F1 with zero information.</li>
-      <li><strong>Note on F1 vs. All-Attend:</strong> Tuning thresholds on <strong>Balanced Accuracy</strong> separates attendees from no-shows (<code>Balanced Acc = 0.678</code> educational, <code>0.672</code> medical; <code>MCC = 0.345 / 0.280</code>), so lower F1 (<code>0.583</code> vs. <code>0.898</code> All-Attend on medical data) is an intentional trade-off while capacity decisions rely on continuous calibrated probabilities.</li>
-      <li>Capacity management aggregates <code>Isotonic</code>-calibrated probabilities (<code>ECE = 0.0245</code> educational, <code>0.0259</code> medical) via overdispersed Poisson-Binomial distributions.</li>
-    </ul>
-  </div>
+  <section class="card">
+    <h2>2. Zero-Leakage Engineering &amp; Model Selection</h2>
+    <p>Naive attendance predictors leak future outcomes by averaging a participant's attendance rate across the entire dataset. In <code>src/smart_event/features/engineering.py</code>, every historical feature for an event at timestamp <code>t</code> aggregates strictly earlier events (<code>event_datetime &lt; t</code>) with Bayesian smoothing (<code>prior = 0.6333</code>, <code>m = 3.0</code>) to stabilize first-time cold-start participants. An automated invariance test (<code>test_causal_history_zero_future_leakage</code>) mutates future target labels and asserts earlier features remain unchanged.</p>
+    <p>We benchmark five classifiers—<code>Logistic Regression</code>, <code>XGBoost</code>, <code>Random Forest</code>, <code>LightGBM</code>, and <code>HistGradientBoosting</code>—using 5-fold <code>GroupKFold</code> grouped by <code>event_id</code>. Regularized <strong>Logistic Regression</strong> wins all four tracks because engineered features (log lead time, causal Bayesian prior, reminder open rate, calendar RSVP) create clean, smooth decision boundaries that generalize across unseen future events without overfitting event-specific noise.</p>
+  </section>
 
-  <div class="card">
-    <h2>3. Fair Capacity Cost Reduction &amp; Honest Limitations</h2>
-    <ul>
-      <li><strong>Savings vs. Realistic Static Historical Rate:</strong> <strong>~40.9%</strong> lower cost on unseen educational events (<code>12.62</code> vs. <code>21.37</code>) and <strong>~35.0%</strong> lower cost on unseen real-world sessions (<code>4.82</code> vs. <code>7.41</code>).</li>
-      <li><strong>Concrete Scenario (<code>EVT-121</code>):</strong> With capacity <code>152</code> and <code>190</code> registrations (<code>152</code> confirmed + <code>38</code> waitlisted), the model predicts <code>140.17</code> attendees (80% CI: <code>123–158</code>) and recommends promoting <strong>19 waitlisted registrants</strong> (actual turnout: <code>143</code>, error <code>2.83</code>).</li>
-      <li><strong>Limitations:</strong> In <code>unseen_regs</code> (late 20% waitlist-heavy tail), queue shift yields <code>ECE = 0.130</code> and <code>65.3% / 83.3%</code> coverage where <code>Mean Only</code> edges out buffered provisioning on mean cost (<code>3.46</code> vs. <code>3.74</code>) at double the overflow rate; validation dispersion <code>phi</code> is clipped to <code>[1.0, 6.0]</code>; and <code>Advance-Only</code> clinical <code>ROC-AUC</code> is <code>0.601</code>.</li>
-      <li><strong>AI Disclosure:</strong> <strong>Antigravity (Hydrogen model only)</strong> assisted with modular code scaffolding, dashboard UI implementation, and documentation formatting; problem framing, data cleaning/leakage audits, metric choices, and full verification (<code>pytest tests/ -v</code>, 6/6 passing) remain team-owned.</li>
-    </ul>
-  </div>
+  <section class="card">
+    <h2>3. Balanced Thresholding &amp; Why Model F1 Differs from All-Attend</h2>
+    <p>When 64–82% of registrants attend, optimizing binary thresholds for F1 alone collapses classifiers toward predicting <code>Attend</code> for nearly everyone. A trivial <em>All-Attend</em> baseline scores <code>F1 = 0.898</code> on real-world medical data while delivering <strong>zero discrimination</strong> (<code>Balanced Accuracy = 0.500</code>, <code>MCC = 0.000</code>).</p>
+    <div class="callout">
+      <strong>Intentional Trade-Off:</strong> We tune binary thresholds on <strong>Balanced Accuracy</strong> (<code>0.678</code> educational, <code>0.672</code> medical; <code>MCC = 0.345 / 0.280</code>) so <code>Attend / Not Attend</code> genuinely separates likely no-shows from attendees (e.g., medical precision reaches <code>96.2%</code> at threshold <code>0.815</code>). Consequently, medical F1 (<code>0.583</code>) drops below the uninformative All-Attend F1 (<code>0.898</code>), while event capacity forecasts rely exclusively on <strong>Isotonic-calibrated continuous probabilities</strong> (<code>ECE = 0.0245</code> educational, <code>0.0259</code> medical).
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>4. Probabilistic Capacity Planning &amp; Worked Example (<code>EVT-121</code>)</h2>
+    <p>Summing binary 0/1 labels biases headcount forecasts. Instead, <code>src/smart_event/capacity/planner.py</code> computes the exact <strong>Poisson-Binomial</strong> distribution via dynamic programming over heterogeneous individual probabilities, widened by empirical validation overdispersion (<code>&phi;</code>) to account for correlated event-level shocks (weather, transit, exam conflicts).</p>
+    <table>
+      <thead><tr><th>Track (Asymmetric Cost: 2.5&times; Overflow / 1.0&times; Empty)</th><th>Static Historical Rate</th><th>Smart Mean Only</th><th>Smart Calibrated + Buffer</th><th>Savings vs. Static Rate</th></tr></thead>
+      <tbody>
+        <tr><td>Educational (30 Unseen Events — Simulated)</td><td><code>21.37</code></td><td><code>17.00</code></td><td><strong><code>12.62</code></strong></td><td><strong>~40.9%</strong></td></tr>
+        <tr><td>Educational (Unseen Registrations — Simulated)</td><td><code>4.61</code></td><td><strong><code>3.46</code></strong></td><td><code>3.74</code></td><td><strong>~18.9%</strong> (<code>Mean Only</code>: ~24.9%)</td></tr>
+        <tr><td>Medical Benchmark (344 Real Sessions — Kaggle)</td><td><code>7.41</code></td><td><code>6.89</code></td><td><strong><code>4.82</code></strong></td><td><strong>~35.0%</strong></td></tr>
+      </tbody>
+    </table>
+    <div class="ok-box">
+      <strong>Worked Example — <code>EVT-121</code> (MLOps &amp; Deployment Webinar):</strong> Venue capacity is <code>152</code> with <code>190</code> registrations (<code>152</code> confirmed + <code>38</code> waitlisted). The model forecasts <strong><code>140.2</code> expected attendees</strong> (80% interval: <code>123–158</code>) and recommends <strong>promoting the top 19 waitlisted registrants</strong> with <code>147</code> catering seats. Actual holdout turnout was <strong><code>143</code></strong> (an error of only <code>2.83</code> attendees).
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>5. Honest Limitations &amp; Concise Judge Q&amp;A</h2>
+    <div class="qa"><strong>1. Why is <code>unseen_regs</code> coverage 65.3% / 83.3% and cost 3.74 vs. 3.46?</strong>The final 20% tail inside open events contains heavy waitlist concentration and queue shift (<code>ECE = 0.130</code>). Even there, <em>Smart Buffer</em> cuts the overflow event rate by <strong>56.7%</strong> (<code>8.7%</code> vs. <code>20.0%</code>) and wins on total cost whenever overflow penalty exceeds <strong><code>3.93&times;</code></strong> empty-seat cost.</div>
+    <div class="qa"><strong>2. Why does validation overdispersion <code>&phi;</code> hit <code>6.0</code> on educational events?</strong>For numerical stability, <code>&phi;</code> is clipped to <code>[1.0, 6.0]</code>; reaching <code>6.0</code> reflects correlated event-level shocks absent from individual features. In production, adding T-24h weather/calendar signals or Conformal residual intervals can tighten prediction bands.</div>
+    <div class="qa"><strong>3. Why is <code>Advance-Only</code> medical ROC-AUC <code>0.601</code>?</strong>Clinical logs from Kaggle lack pre-event engagement features (calendar invite RSVPs, email opens, paid tickets). Thus <code>0.601</code> represents a realistic minimal-feature floor once same-day walk-ins are removed.</div>
+    <div class="qa"><strong>4. How is web programming &amp; reproducibility delivered?</strong>The project ships both an offline-safe interactive dashboard (<code>reports/dashboard.html</code>) with live local feature explanations, dollar ROI calculator, 1-click <code>EVT-121</code> demo, and actionable outreach playbook—and a lightweight standard-library REST API (<code>python -m smart_event.cli serve --port 8000</code>, <code>POST /api/predict</code>). All <strong>8/8 automated tests</strong> pass via <code>pytest tests/ -v</code> and GitHub Actions CI.</div>
+    <p style="margin-top:12px;"><strong>AI Tools Disclosure:</strong> <strong>Antigravity (Hydrogen model only)</strong> assisted with modular Python scaffolding, HTML/SVG dashboard UI implementation, report formatting, and test scaffolding. All results are reproducible from scratch via <code>python -m smart_event.cli run-all</code> and verified against <code>reports/*/metrics_summary.json</code>.</p>
+  </section>
 </div>
 </body>
 </html>

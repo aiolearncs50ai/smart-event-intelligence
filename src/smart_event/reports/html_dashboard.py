@@ -196,6 +196,12 @@ def build_standalone_html_dashboard(
         raise RuntimeError(f"No evaluation tracks found under {rdir}")
 
     data_json = json.dumps(tracks)
+    sample_csv_file = rdir.parent / "data" / "sample_upcoming_event.csv"
+    if not sample_csv_file.exists():
+        sample_csv_file = Path("data/sample_upcoming_event.csv")
+    demo_csv_json = json.dumps(
+        sample_csv_file.read_text(encoding="utf-8") if sample_csv_file.exists() else ""
+    )
 
     html = f"""<!DOCTYPE html>
 <html lang="en">
@@ -226,15 +232,17 @@ def build_standalone_html_dashboard(
   .kpi-val {{ font-size: 19px; font-weight: 700; margin-top: 4px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
   .tabs {{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }}
   .tab-btn {{ border: 1px solid var(--border); background: var(--card); color: var(--muted); padding: 9px 15px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s; }}
-  .tab-btn:hover {{ border-color: var(--primary); color: var(--primary); }}
+  .tab-btn:hover, .action-btn:hover {{ border-color: var(--primary); color: var(--primary); }}
   .tab-btn.active {{ background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 2px 8px rgba(37,99,235,0.25); }}
+  .action-btn {{ border: 1px solid var(--border); background: var(--card); color: var(--text); padding: 9px 15px; border-radius: 9px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s; }}
   .tab-pane {{ display: none; }}
   .tab-pane.active {{ display: block; }}
   .card {{ background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }}
   .card h2 {{ margin: 0 0 12px; font-size: 16px; font-weight: 700; }}
-  .controls {{ display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; align-items: end; margin-bottom: 14px; }}
+  .controls {{ display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; align-items: end; margin-bottom: 14px; }}
   .live-grid {{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }}
-  @media (max-width: 960px) {{ .controls, .live-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
+  @media (max-width: 1020px) {{ .controls {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }} }}
+  @media (max-width: 720px) {{ .controls, .live-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
   .ctrl-label {{ font-size: 12px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 5px; }}
   .rec-banner {{ padding: 11px 14px; border-radius: 9px; background: var(--primary-soft); border: 1px solid #bfdbfe; font-size: 13px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }}
   .badge {{ display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; }}
@@ -271,6 +279,20 @@ def build_standalone_html_dashboard(
   .exp-track {{ height: 8px; background: #f1f5f9; border-radius: 99px; overflow: hidden; }}
   .exp-fill {{ height: 100%; border-radius: 99px; }}
   .exp-val {{ text-align: right; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-weight: 700; font-size: 11.5px; }}
+  @media (max-width: 640px) {{
+    .shell {{ padding: 12px 10px 28px; }}
+    .topbar {{ padding: 14px 14px; border-radius: 12px; }}
+    .topbar h1 {{ font-size: 17px; }}
+    .track-box {{ min-width: 0; width: 100%; }}
+    .tabs {{ gap: 6px; }}
+    .tab-btn, .action-btn {{ flex: 1 1 auto; padding: 8px 10px; font-size: 12px; text-align: center; }}
+    .card {{ padding: 14px 12px; }}
+    .controls, .live-grid, .kpi-row, .tier-row, .live-result {{ grid-template-columns: minmax(0, 1fr); gap: 10px; }}
+    .chart-svg {{ height: 240px; }}
+    #leaderTable, #policyTable, #cohortTable, #batchEventWrap table {{ display: block; width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }}
+    .exp-row {{ grid-template-columns: minmax(0, 1fr) 64px 48px; gap: 6px; }}
+    .filter-bar > * {{ flex: 1 1 100%; width: 100%; }}
+  }}
 </style>
 </head>
 <body>
@@ -319,6 +341,10 @@ def build_standalone_html_dashboard(
         <div>
           <span class="ctrl-label">Overflow Penalty: <strong id="costVal">2.5</strong>x</span>
           <input type="range" id="costSlider" min="1.0" max="6.0" step="0.5" value="2.5">
+        </div>
+        <div>
+          <span class="ctrl-label">Seat / Catering Cost ($)</span>
+          <input type="number" id="unitCostInput" min="1" max="500" step="1" value="15">
         </div>
       </div>
 
@@ -379,17 +405,23 @@ def build_standalone_html_dashboard(
     </div>
 
     <div class="card">
-      <h2>Batch Event CSV Uploader (Score Upcoming Event CSV in Browser)</h2>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <h2 style="margin:0;">Batch Event CSV Uploader &amp; Actionable Outreach Playbook</h2>
+        <span id="apiModeBadge" class="badge badge-info">Offline / Static JS Engine</span>
+      </div>
       <p style="font-size:13px; color:#475569; margin:0 0 12px;">
-        Upload an upcoming event CSV matching the educational schema (no <code>attended</code> column required). The browser validates required columns, scores every registration using exact model weights, and computes Poisson-Binomial event capacity recommendations.
+        Upload an upcoming event CSV (educational or canonical schema, no <code>attended</code> column required) or click <strong>Run Demo on EVT-121</strong>. When served via <code>cli.py serve</code>, requests automatically route to <code>POST /api/predict</code>; otherwise the calibrated browser engine computes exact predictions, Promote-K recommendations, and outreach lists offline.
       </p>
       <div class="filter-bar" style="align-items:center;">
         <input type="file" id="csvUpload" accept=".csv" style="border:1px solid var(--border); padding:7px; border-radius:8px; background:#f8fafc;">
-        <button type="button" id="btnSampleCsv" class="tab-btn" style="flex:0 0 auto;">Download Sample Event CSV</button>
-        <button type="button" id="btnDownloadScored" class="tab-btn" style="flex:0 0 auto; display:none; background:#059669; color:#fff; border-color:#059669;">Download Scored CSV</button>
+        <button type="button" id="btnDemoEvt121" class="action-btn" style="flex:0 0 auto; background:#2563eb; color:#fff; border-color:#2563eb;">Run Demo on EVT-121</button>
+        <button type="button" id="btnSampleCsv" class="action-btn" style="flex:0 0 auto;">Download Sample CSV</button>
+        <button type="button" id="btnDownloadScored" class="action-btn" style="flex:0 0 auto; display:none; background:#059669; color:#fff; border-color:#059669;">Download Scored CSV</button>
+        <button type="button" id="btnDownloadPlaybook" class="action-btn" style="flex:0 0 auto; display:none; background:#0f172a; color:#fff; border-color:#0f172a;">Download Action Playbook</button>
       </div>
       <div id="batchStatus" style="font-size:13px; margin:8px 0;"></div>
       <div id="batchEventWrap" style="margin-bottom:14px;"></div>
+      <div id="batchPlaybookWrap" class="two-col" style="display:none; margin-bottom:14px;"></div>
       <div class="scroll-y" id="batchRegWrap" style="display:none;"><table id="batchRegTable"></table></div>
     </div>
   </div>
@@ -425,6 +457,8 @@ def build_standalone_html_dashboard(
 
 <script>
 const TRACKS = {data_json};
+const DEMO_EVT121_CSV = {demo_csv_json};
+let apiServerReady = false;
 
 function erf(x) {{
   const a1=0.254829592, a2=-0.284496736, a3=1.421413741, a4=-1.453152027, a5=1.061405429, p=0.3275911;
@@ -792,26 +826,97 @@ function parseCsvText(text) {{
 }}
 
 let lastScoredCsv = "";
-function handleBatchCsvText(text) {{
-  const scorer = TRACKS[0].live_scorer || TRACKS[curTrackIdx].live_scorer;
+let lastPlaybookCsv = "";
+
+function evalCostFromPmf(pmf, capacity, overflowCost, emptyCost) {{
+  let expEmpty = 0, expOver = 0, pOver = 0;
+  for (let k = 0; k < pmf.length; k++) {{
+    expEmpty += pmf[k] * Math.max(0, capacity - k);
+    expOver += pmf[k] * Math.max(0, k - capacity);
+    if (k > capacity) pOver += pmf[k];
+  }}
+  return {{
+    expCost: emptyCost * expEmpty + overflowCost * expOver,
+    pOverflow: pOver,
+  }};
+}}
+
+function renderBatchOutputs(evtSummaries, scoredRows, playbook, engineLabel) {{
   const statusEl = document.getElementById("batchStatus");
   const evtWrap = document.getElementById("batchEventWrap");
+  const pbWrap = document.getElementById("batchPlaybookWrap");
   const regWrap = document.getElementById("batchRegWrap");
   const dlBtn = document.getElementById("btnDownloadScored");
+  const dlPbBtn = document.getElementById("btnDownloadPlaybook");
+
+  statusEl.innerHTML = `<span class="badge badge-ok">Scored ${{scoredRows.length}} registrations across ${{evtSummaries.length}} event(s)</span> <span class="badge badge-info">${{engineLabel}}</span>`;
+  let eh = "<table><thead><tr><th>Event ID</th><th>Capacity</th><th>Regs</th><th>Expected</th><th>80% Band</th><th>Overflow Risk</th><th>Promote Waitlist</th><th>Rec. Catering</th><th>Recommendation</th></tr></thead><tbody>";
+  evtSummaries.forEach(e => {{
+    eh += `<tr><td><strong>${{e.event_id}}</strong></td><td>${{e.capacity}}</td><td>${{e.total_registrations}}</td><td>${{Number(e.expected_attendees).toFixed(1)}}</td><td>${{e.ci_80_low}}-${{e.ci_80_high}}</td><td>${{(Number(e.overflow_probability)*100).toFixed(1)}}%</td><td><strong>${{e.optimal_waitlist_promote ?? 0}}</strong></td><td>${{e.recommended_catering_count ?? "-"}}</td><td><span class="badge ${{badgeForRec(e.recommendation_code)}}">${{e.recommendation_code}}</span></td></tr>`;
+  }});
+  evtWrap.innerHTML = eh + "</tbody></table>";
+
+  const inv = (playbook && playbook.waitlist_invitees) ? playbook.waitlist_invitees : [];
+  const rem = (playbook && playbook.reminder_targets) ? playbook.reminder_targets : [];
+  let invHtml = inv.length
+    ? "<table><thead><tr><th>Event</th><th>Reg ID</th><th>Participant</th><th>Odds</th></tr></thead><tbody>" +
+      inv.slice(0, 30).map(x => `<tr><td>${{x.event_id}}</td><td><code>${{x.registration_id}}</code></td><td>${{x.participant_id}}</td><td><strong>${{(Number(x.pred_prob)*100).toFixed(1)}}%</strong></td></tr>`).join("") +
+      "</tbody></table>"
+    : `<p style="font-size:12.5px;color:var(--muted);margin:6px 0;">No safe waitlist promotions recommended.</p>`;
+  let remHtml = rem.length
+    ? "<table><thead><tr><th>Event</th><th>Reg ID</th><th>Participant</th><th>Odds</th></tr></thead><tbody>" +
+      rem.slice(0, 30).map(x => `<tr><td>${{x.event_id}}</td><td><code>${{x.registration_id}}</code></td><td>${{x.participant_id}}</td><td><strong>${{(Number(x.pred_prob)*100).toFixed(1)}}%</strong></td></tr>`).join("") +
+      "</tbody></table>"
+    : `<p style="font-size:12.5px;color:var(--muted);margin:6px 0;">No unacknowledged persuadable registrants found.</p>`;
+
+  pbWrap.innerHTML = `
+    <div style="border:1px solid var(--border);border-radius:10px;padding:12px 14px;background:#f0fdf4;">
+      <div style="font-weight:700;font-size:13px;color:#065f46;margin-bottom:6px;">Waitlist Invitees Playbook (${{inv.length}} recommended)</div>
+      <div class="scroll-y" style="max-height:210px;background:#fff;">${{invHtml}}</div>
+    </div>
+    <div style="border:1px solid var(--border);border-radius:10px;padding:12px 14px;background:#fffbeb;">
+      <div style="font-weight:700;font-size:13px;color:#92400e;margin-bottom:6px;">Persuadable Reminder Targets (${{rem.length}} unacknowledged, 40–75%)</div>
+      <div class="scroll-y" style="max-height:210px;background:#fff;">${{remHtml}}</div>
+    </div>
+  `;
+  pbWrap.style.display = "grid";
+
+  let rh = "<thead><tr><th>Reg ID</th><th>Event</th><th>Participant</th><th>Status</th><th>Prob</th><th>Predicted</th><th>Action Tier</th></tr></thead><tbody>";
+  scoredRows.slice(0, 200).forEach(r => {{
+    const pBadge = r.predicted_status === "Attend" ? "badge-ok" : "badge-danger";
+    rh += `<tr><td>${{r.registration_id}}</td><td>${{r.event_id}}</td><td>${{r.participant_id}}</td><td>${{r.registration_status}}</td><td>${{(Number(r.pred_prob)*100).toFixed(1)}}%</td><td><span class="badge ${{pBadge}}">${{r.predicted_status}}</span></td><td><span class="badge ${{badgeForTier(r.action_tier)}}">${{r.action_tier}}</span></td></tr>`;
+  }});
+  document.getElementById("batchRegTable").innerHTML = rh + "</tbody>";
+  regWrap.style.display = "block";
+
+  lastScoredCsv = "registration_id,event_id,participant_id,registration_status,pred_prob,predicted_status,action_tier\\n" +
+    scoredRows.map(r => `${{r.registration_id}},${{r.event_id}},${{r.participant_id}},${{r.registration_status}},${{Number(r.pred_prob).toFixed(4)}},${{r.predicted_status}},"${{r.action_tier}}"`).join("\\n");
+  const allPb = inv.concat(rem);
+  lastPlaybookCsv = "event_id,registration_id,participant_id,pred_prob,action\\n" +
+    allPb.map(x => `${{x.event_id}},${{x.registration_id}},${{x.participant_id}},${{Number(x.pred_prob).toFixed(4)}},${{x.action}}`).join("\\n");
+  dlBtn.style.display = "inline-block";
+  dlPbBtn.style.display = allPb.length ? "inline-block" : "none";
+}}
+
+function scoreBatchInBrowser(rows) {{
+  const scorer = TRACKS[0].live_scorer || TRACKS[curTrackIdx].live_scorer;
+  const statusEl = document.getElementById("batchStatus");
   if (!scorer) {{
     statusEl.innerHTML = `<span class="badge badge-danger">No linear scorer loaded.</span>`;
     return;
   }}
-  const rows = parseCsvText(text);
-  if (!rows.length) {{
-    statusEl.innerHTML = `<span class="badge badge-danger">CSV file is empty or invalid.</span>`;
-    return;
-  }}
-  const reqCols = ["registration_id","event_id","event_type","delivery_mode","event_capacity","lead_time_days","is_paid","registration_status"];
+  const isCanon = ("format" in rows[0]) && ("capacity" in rows[0]);
+  const reqCols = isCanon
+    ? ["registration_id","event_id","event_type","format","capacity","registration_status"]
+    : ["registration_id","event_id","event_type","delivery_mode","event_capacity","registration_status"];
   const missing = reqCols.filter(c => !(c in rows[0]));
   if (missing.length) {{
     statusEl.innerHTML = `<span class="badge badge-danger">Missing required schema columns: ${{missing.join(", ")}}</span>`;
-    evtWrap.innerHTML = ""; regWrap.style.display = "none"; dlBtn.style.display = "none";
+    document.getElementById("batchEventWrap").innerHTML = "";
+    document.getElementById("batchPlaybookWrap").style.display = "none";
+    document.getElementById("batchRegWrap").style.display = "none";
+    document.getElementById("btnDownloadScored").style.display = "none";
+    document.getElementById("btnDownloadPlaybook").style.display = "none";
     return;
   }}
 
@@ -825,32 +930,49 @@ function handleBatchCsvText(text) {{
 
   const scoredRows = [];
   const evtSummaries = [];
+  const waitlistInvitees = [];
+  const reminderTargets = [];
   const phi = TRACKS[0].summary.overdispersion_phi || 1.0;
 
   Object.keys(byEvt).forEach(eid => {{
-    const grp = byEvt[eid];
-    const cap = Math.max(5, parseInt(grp[0].event_capacity) || 40);
+    const grp = byEvt[eid].slice().sort((a, b) =>
+      String(a.registration_datetime || "").localeCompare(String(b.registration_datetime || "")) ||
+      String(a.registration_id).localeCompare(String(b.registration_id))
+    );
+    const cap = Math.max(5, parseInt(grp[0].event_capacity ?? grp[0].capacity) || 40);
     const nTot = grp.length;
-    const nConf = grp.filter(r => ["Confirmed","Early-Bird","confirmed","early_bird"].includes(r.registration_status)).length;
-    const nWait = grp.filter(r => ["Waitlisted","waitlisted"].includes(r.registration_status)).length;
-    const probs = [];
+    const normStat = s => statMap[s] || String(s || "confirmed").toLowerCase();
+    const nConf = grp.filter(r => ["confirmed","early_bird"].includes(normStat(r.registration_status))).length;
+    const nWait = grp.filter(r => normStat(r.registration_status) === "waitlisted").length;
+    const evtProbs = [];
+    const evtScored = [];
+
     grp.forEach((r, idx) => {{
-      const leadD = Math.max(0, parseFloat(r.lead_time_days) || 0);
+      const eDt = r.event_datetime ? new Date(String(r.event_datetime).replace(" ", "T")) : null;
+      const rDt = r.registration_datetime ? new Date(String(r.registration_datetime).replace(" ", "T")) : null;
+      const hasValidDts = eDt && !isNaN(eDt.getTime()) && rDt && !isNaN(rDt.getTime());
+      const leadD = Math.max(0, hasValidDts ? ((eDt - rDt) / 86400000.0) : (parseFloat(r.lead_time_days) || 0));
       const leadH = leadD * 24.0;
+      const evtHour = hasValidDts ? eDt.getHours() : 10;
+      const evtDow = hasValidDts ? ((eDt.getDay() + 6) % 7) : 3;
+      const regHour = hasValidDts ? rDt.getHours() : 14;
+      const regDow = hasValidDts ? ((rDt.getDay() + 6) % 7) : 2;
       const isPaid = parseInt(r.is_paid) || 0;
       const price = parseFloat(r.ticket_price) || 0;
-      const remSent = parseFloat(r.reminder_emails_sent) || 0;
+      const remSent = ("reminder_sent" in r) ? (parseFloat(r.reminder_sent) || 0) : (parseFloat(r.reminder_emails_sent) || 0);
       const remOpen = parseFloat(r.reminder_emails_opened) || 0;
-      const openRate = remSent > 0 ? remOpen / remSent : 0;
+      const openRate = ("reminder_open_rate" in r && r.reminder_open_rate !== "") ? (parseFloat(r.reminder_open_rate) || 0) : (remSent > 0 ? remOpen / remSent : 0);
       const calStat = (r.calendar_invite_status || "unknown").toLowerCase();
-      const ack = (remOpen > 0 || calStat === "accepted") ? 1 : 0;
+      const ack = ("reminder_acknowledged" in r) ? (parseInt(r.reminder_acknowledged) || 0) : ((remOpen > 0 || calStat === "accepted") ? 1 : 0);
       const pRegs = Math.max(0, parseInt(r.prior_registrations_count) || 0);
-      const pAtt = Math.min(pRegs, Math.max(0, parseInt(r.prior_attendances_count) || 0));
+      const pAtt = Math.min(pRegs, Math.max(0, parseInt(r.prior_attended_count ?? r.prior_attendances_count) || 0));
       const bayes = (pAtt + scorer.bayesian_prior_weight * scorer.global_prior_rate) / (pRegs + scorer.bayesian_prior_weight);
+      const daysSince = parseFloat(r.days_since_last_registration ?? r.days_since_last_interaction);
       const numMap = {{
         lead_time_hours: leadH, log_lead_time_hours: Math.log1p(leadH),
-        registered_hour: 14, registered_dow: 2, event_hour: 10, event_dow: 3,
-        is_weekend: parseInt(r.is_weekend) || 0, is_evening: 0, is_early_morning: 0,
+        registered_hour: regHour, registered_dow: regDow, event_hour: evtHour, event_dow: evtDow,
+        is_weekend: hasValidDts ? (evtDow >= 5 ? 1 : 0) : (parseInt(r.is_weekend) || 0),
+        is_evening: evtHour >= 18 ? 1 : 0, is_early_morning: evtHour <= 9 ? 1 : 0,
         duration_hours: parseFloat(r.duration_hours) || 3, capacity: cap, is_paid: isPaid, ticket_price: price,
         reminder_sent: remSent > 0 ? 1 : 0, reminder_acknowledged: ack, reminder_open_rate: openRate,
         event_total_registrations: nTot, event_fill_ratio: nTot / cap,
@@ -861,60 +983,129 @@ function handleBatchCsvText(text) {{
         prior_no_show_count: Math.max(0, pRegs - pAtt), bayesian_prior_attendance_rate: bayes,
         is_first_time_participant: pRegs === 0 ? 1 : 0,
         last_event_attended: pRegs === 0 ? -1 : (pAtt > 0 ? 1 : 0),
-        days_since_last_registration: parseFloat(r.days_since_last_interaction) || (pRegs === 0 ? -1 : 21),
+        days_since_last_registration: pRegs === 0 ? -1 : (isNaN(daysSince) ? 21 : daysSince),
       }};
+      const rawFmt = r.delivery_mode ?? r.format ?? "in_person";
       const catMap = {{
         event_type: (r.event_type || "workshop").toLowerCase(),
-        format: modeMap[r.delivery_mode] || (r.delivery_mode || "in_person").toLowerCase(),
-        topic_category: r.event_topic || "Applied GenAI",
-        role_segment: (r.participant_segment || "professional").toLowerCase(),
+        format: modeMap[rawFmt] || String(rawFmt).toLowerCase(),
+        topic_category: r.event_topic || r.topic_category || "Applied GenAI",
+        role_segment: (r.participant_segment || r.role_segment || "professional").toLowerCase(),
         city_tier: (r.city_tier || "local").toLowerCase(),
-        registration_status: statMap[r.registration_status] || (r.registration_status || "confirmed").toLowerCase(),
+        registration_status: normStat(r.registration_status),
         calendar_invite_status: calStat,
-        channel: (r.registration_channel || "website").toLowerCase(),
+        channel: (r.registration_channel || r.channel || "website").toLowerCase(),
       }};
       const p = scoreSingle(scorer, numMap, catMap);
-      probs.push(p);
+      evtProbs.push(p);
       const pred = p >= scorer.threshold ? "Attend" : "Not Attend";
       const tier = p >= 0.75 ? "Committed" : (p >= 0.40 ? "Persuadable (Target Reminder)" : "High Risk (Waitlist Buffer)");
-      scoredRows.push({{ reg_id: r.registration_id, event_id: eid, pid: r.participant_id || "-", status: r.registration_status, p: p, pred: pred, tier: tier }});
+      const rowOut = {{
+        registration_id: r.registration_id, event_id: eid, participant_id: r.participant_id || "-",
+        registration_status: r.registration_status, norm_status: catMap.registration_status,
+        reminder_acknowledged: ack, pred_prob: p, predicted_status: pred, action_tier: tier,
+      }};
+      evtScored.push(rowOut);
+      scoredRows.push(rowOut);
     }});
-    const pmf = overdispersedPmf(probs, phi);
-    let expN = 0, pOver = 0, cum = 0, lo80 = 0, hi80 = pmf.length - 1, fL = false, fH = false;
+
+    const pmf = overdispersedPmf(evtProbs, phi);
+    let expN = 0, stdVar = 0, cum = 0, lo80 = 0, hi80 = pmf.length - 1, lo95 = 0, hi95 = pmf.length - 1;
+    let f80L = false, f80H = false, f95L = false, f95H = false;
+    for (let k = 0; k < pmf.length; k++) expN += k * pmf[k];
     for (let k = 0; k < pmf.length; k++) {{
-      expN += k * pmf[k]; cum += pmf[k];
-      if (!fL && cum >= 0.10) {{ lo80 = k; fL = true; }}
-      if (!fH && cum >= 0.90) {{ hi80 = k; fH = true; }}
-      if (k > cap) pOver += pmf[k];
+      stdVar += pmf[k] * Math.pow(k - expN, 2);
+      cum += pmf[k];
+      if (!f95L && cum >= 0.025) {{ lo95 = k; f95L = true; }}
+      if (!f80L && cum >= 0.10) {{ lo80 = k; f80L = true; }}
+      if (!f80H && cum >= 0.90) {{ hi80 = k; f80H = true; }}
+      if (!f95H && cum >= 0.975) {{ hi95 = k; f95H = true; }}
     }}
+    const stdN = Math.sqrt(Math.max(0, stdVar));
+    const baseEval = evalCostFromPmf(pmf, cap, 2.5, 1.0);
+
+    // Exact planner.py waitlist promotion optimization (cost-aware under P(overflow) <= 0.25)
+    let bestPromote = 0;
+    const activeProbs = evtScored.filter(x => x.norm_status !== "waitlisted").map(x => x.pred_prob);
+    const waitSorted = evtScored.filter(x => x.norm_status === "waitlisted").slice().sort((a, b) => b.pred_prob - a.pred_prob);
+    if (waitSorted.length > 0) {{
+      const waitProbs = waitSorted.map(x => x.pred_prob);
+      const liftProbs = waitProbs.map(p => Math.min(0.95, Math.max(0.05, p + 0.25)));
+      let bestCost = baseEval.expCost;
+      const maxK = Math.min(waitProbs.length, 60);
+      for (let kProm = 1; kProm <= maxK; kProm++) {{
+        const candProbs = activeProbs.concat(liftProbs.slice(0, kProm), waitProbs.slice(kProm));
+        const candEval = evalCostFromPmf(overdispersedPmf(candProbs, phi), cap, 2.5, 1.0);
+        if (candEval.expCost < bestCost && candEval.pOverflow <= 0.25) {{
+          bestCost = candEval.expCost;
+          bestPromote = kProm;
+        }}
+      }}
+    }}
+
     let rec = "OPTIMAL_CAPACITY";
-    if (pOver >= 0.25) rec = "PREPARE_OVERFLOW";
-    else if (hi80 < 0.65 * cap) rec = "DOWNSIZE_VENUE";
-    else if (nWait > 0 && expN < cap * 0.9) rec = "INVITE_FROM_WAITLIST";
+    if (baseEval.pOverflow >= 0.25) rec = "PREPARE_OVERFLOW";
+    else if (bestPromote > 0) rec = "INVITE_FROM_WAITLIST";
+    else if (hi95 < Math.floor(0.65 * cap)) rec = "DOWNSIZE_VENUE";
+    const recCatering = Math.min(cap + 5, Math.max(1, Math.round(expN + 0.5 * stdN)));
+
     evtSummaries.push({{
-      "Event ID": eid, "Capacity": cap, "Regs": nTot, "Expected": expN.toFixed(1),
-      "80% Band": `${{lo80}}-${{hi80}}`, "Overflow Risk": `${{(pOver*100).toFixed(1)}}%`, "Recommendation": rec
+      event_id: eid, capacity: cap, total_registrations: nTot, expected_attendees: expN,
+      ci_80_low: lo80, ci_80_high: hi80, overflow_probability: baseEval.pOverflow,
+      optimal_waitlist_promote: bestPromote, recommended_catering_count: recCatering, recommendation_code: rec,
     }});
+    waitSorted.slice(0, bestPromote).forEach(x => waitlistInvitees.push({{
+      event_id: eid, registration_id: x.registration_id, participant_id: x.participant_id,
+      pred_prob: x.pred_prob, action: "PROMOTE_FROM_WAITLIST",
+    }}));
+    evtScored
+      .filter(x => x.pred_prob >= 0.40 && x.pred_prob < 0.75 && x.reminder_acknowledged === 0)
+      .sort((a, b) => b.pred_prob - a.pred_prob)
+      .slice(0, 25)
+      .forEach(x => reminderTargets.push({{
+        event_id: eid, registration_id: x.registration_id, participant_id: x.participant_id,
+        pred_prob: x.pred_prob, action: "SEND_TARGETED_REMINDER",
+      }}));
   }});
 
-  statusEl.innerHTML = `<span class="badge badge-ok">Scored ${{scoredRows.length}} registrations across ${{evtSummaries.length}} event(s)</span>`;
-  let eh = "<table><thead><tr><th>Event ID</th><th>Capacity</th><th>Regs</th><th>Expected</th><th>80% Band</th><th>Overflow Risk</th><th>Recommendation</th></tr></thead><tbody>";
-  evtSummaries.forEach(e => {{
-    eh += `<tr><td><strong>${{e["Event ID"]}}</strong></td><td>${{e["Capacity"]}}</td><td>${{e["Regs"]}}</td><td>${{e["Expected"]}}</td><td>${{e["80% Band"]}}</td><td>${{e["Overflow Risk"]}}</td><td><span class="badge ${{badgeForRec(e["Recommendation"])}}">${{e["Recommendation"]}}</span></td></tr>`;
-  }});
-  evtWrap.innerHTML = eh + "</tbody></table>";
+  renderBatchOutputs(
+    evtSummaries,
+    scoredRows,
+    {{ waitlist_invitees: waitlistInvitees, reminder_targets: reminderTargets }},
+    "Offline Browser Engine"
+  );
+}}
 
-  let rh = "<thead><tr><th>Reg ID</th><th>Event</th><th>Participant</th><th>Status</th><th>Prob</th><th>Predicted</th><th>Action Tier</th></tr></thead><tbody>";
-  scoredRows.slice(0, 200).forEach(r => {{
-    const pBadge = r.pred === "Attend" ? "badge-ok" : "badge-danger";
-    rh += `<tr><td>${{r.reg_id}}</td><td>${{r.event_id}}</td><td>${{r.pid}}</td><td>${{r.status}}</td><td>${{(r.p*100).toFixed(1)}}%</td><td><span class="badge ${{pBadge}}">${{r.pred}}</span></td><td><span class="badge ${{badgeForTier(r.tier)}}">${{r.tier}}</span></td></tr>`;
-  }});
-  document.getElementById("batchRegTable").innerHTML = rh + "</tbody>";
-  regWrap.style.display = "block";
-
-  lastScoredCsv = "registration_id,event_id,participant_id,registration_status,pred_prob,predicted_status,action_tier\\n" +
-    scoredRows.map(r => `${{r.reg_id}},${{r.event_id}},${{r.pid}},${{r.status}},${{r.p.toFixed(4)}},${{r.pred}},"${{r.tier}}"`).join("\\n");
-  dlBtn.style.display = "inline-block";
+async function handleBatchCsvText(text) {{
+  const statusEl = document.getElementById("batchStatus");
+  const rows = parseCsvText(text);
+  if (!rows.length) {{
+    statusEl.innerHTML = `<span class="badge badge-danger">CSV file is empty or invalid.</span>`;
+    return;
+  }}
+  if (apiServerReady) {{
+    try {{
+      statusEl.innerHTML = `<span class="badge badge-info">Scoring via POST /api/predict...</span>`;
+      const resp = await fetch("/api/predict", {{
+        method: "POST",
+        headers: {{ "Content-Type": "application/json" }},
+        body: JSON.stringify({{ registrations: rows }}),
+      }});
+      if (resp.ok) {{
+        const data = await resp.json();
+        renderBatchOutputs(
+          data.capacity_forecasts || [],
+          data.predictions || [],
+          data.playbook || {{}},
+          "Live Python API (/api/predict)"
+        );
+        return;
+      }}
+    }} catch (_err) {{
+      // Fall back gracefully to in-browser engine
+    }}
+  }}
+  scoreBatchInBrowser(rows);
 }}
 
 function updateSimulation() {{
@@ -924,6 +1115,7 @@ function updateSimulation() {{
   const promK = parseInt(document.getElementById("promSlider").value) || 0;
   const liftPp = parseInt(document.getElementById("liftSlider").value) || 0;
   const overCost = parseFloat(document.getElementById("costSlider").value) || 2.5;
+  const unitCost = Math.max(1, parseFloat(document.getElementById("unitCostInput").value) || 15);
   document.getElementById("promVal").textContent = promK;
   document.getElementById("liftVal").textContent = liftPp;
   document.getElementById("costVal").textContent = overCost.toFixed(1);
@@ -944,7 +1136,9 @@ function updateSimulation() {{
 
   const phi = track.summary.overdispersion_phi || 1.0;
   const pmf = overdispersedPmf(probs, phi);
-  let expN = 0, pOverflow = 0, expCost = 0, cum = 0, lo80 = 0, hi80 = pmf.length - 1;
+  let expN = 0, pOverflow = 0, expCost = 0, staticExpCost = 0, cum = 0, lo80 = 0, hi80 = pmf.length - 1;
+  const histRate = (track.summary.eda_summary && track.summary.eda_summary.overall_attendance_rate) || 0.64;
+  const staticProvision = Math.round(evt.total_regs * histRate);
   let foundLo = false, foundHi = false;
   for (let k = 0; k < pmf.length; k++) {{
     expN += k * pmf[k]; cum += pmf[k];
@@ -952,17 +1146,20 @@ function updateSimulation() {{
     if (!foundHi && cum >= 0.90) {{ hi80 = k; foundHi = true; }}
     if (k > cap) pOverflow += pmf[k];
     expCost += pmf[k] * (overCost * Math.max(0, k - cap) + 1.0 * Math.max(0, cap - k));
+    staticExpCost += pmf[k] * (overCost * Math.max(0, k - staticProvision) + 1.0 * Math.max(0, staticProvision - k));
   }}
+  const dollarCost = expCost * unitCost;
+  const dollarSaved = (staticExpCost - expCost) * unitCost;
 
   document.getElementById("simKpis").innerHTML = `
     <div class="kpi"><div class="kpi-label">Expected Attendees</div><div class="kpi-val">${{expN.toFixed(1)}}</div></div>
     <div class="kpi"><div class="kpi-label">80% Prediction Band</div><div class="kpi-val">${{lo80}} - ${{hi80}}</div></div>
     <div class="kpi"><div class="kpi-label">Overflow Risk P(N &gt; C)</div><div class="kpi-val" style="color:${{pOverflow>=0.25 ? '#dc2626':'#059669'}}">${{(pOverflow*100).toFixed(1)}}%</div></div>
-    <div class="kpi"><div class="kpi-label">Expected Operational Cost</div><div class="kpi-val">${{expCost.toFixed(1)}}</div></div>
+    <div class="kpi"><div class="kpi-label">Cost / Savings vs. Static</div><div class="kpi-val">${{expCost.toFixed(1)}} (${{dollarSaved>=0?'+':'-'}}$${{Math.abs(dollarSaved).toFixed(0)}})</div></div>
     <div class="kpi"><div class="kpi-label">Actual Ground Truth</div><div class="kpi-val">${{evt.actual ?? "N/A"}}</div></div>
   `;
   document.getElementById("recBanner").innerHTML =
-    `<span class="badge ${{badgeForRec(evt.rec_code)}}">${{evt.rec_code}}</span><span>${{evt.rec_text}}</span>`;
+    `<span class="badge ${{badgeForRec(evt.rec_code)}}">${{evt.rec_code}}</span><span>${{evt.rec_text}} &nbsp;|&nbsp; <strong>Est. Budget Cost:</strong> $${{dollarCost.toFixed(0)}} (at $${{unitCost}}/seat; Static Rate: $${{(staticExpCost*unitCost).toFixed(0)}})</span>`;
 
   drawSvgChart(pmf, cap, expN, lo80, hi80);
   renderRegTable();
@@ -1027,12 +1224,14 @@ function loadTrack(idx) {{
   runLiveTest();
 }}
 
-document.querySelectorAll(".tab-btn").forEach(btn => {{
+document.querySelectorAll(".tab-btn[data-tab]").forEach(btn => {{
   btn.addEventListener("click", () => {{
-    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    const targetPane = document.getElementById(btn.dataset.tab);
+    if (!targetPane) return;
+    document.querySelectorAll(".tab-btn[data-tab]").forEach(b => b.classList.remove("active"));
     document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
     btn.classList.add("active");
-    document.getElementById(btn.dataset.tab).classList.add("active");
+    targetPane.classList.add("active");
   }});
 }});
 
@@ -1040,7 +1239,7 @@ const trackSel = document.getElementById("trackSelect");
 trackSel.innerHTML = TRACKS.map((t, i) => `<option value="${{i}}">${{t.label}}</option>`).join("");
 trackSel.addEventListener("change", e => loadTrack(parseInt(e.target.value)));
 document.getElementById("eventSelect").addEventListener("change", e => loadEvent(parseInt(e.target.value)));
-["capInput","promSlider","liftSlider","costSlider"].forEach(id =>
+["capInput","promSlider","liftSlider","costSlider","unitCostInput"].forEach(id =>
   document.getElementById(id).addEventListener("input", updateSimulation)
 );
 document.getElementById("regSearch").addEventListener("input", renderRegTable);
@@ -1056,7 +1255,7 @@ document.getElementById("csvUpload").addEventListener("change", e => {{
   reader.onload = ev => handleBatchCsvText(ev.target.result);
   reader.readAsText(file);
 }});
-document.getElementById("btnSampleCsv").addEventListener("click", () => {{
+function buildFallbackSampleCsv() {{
   const hdr = "registration_id,event_id,event_type,event_topic,delivery_mode,event_capacity,is_weekend,duration_hours,is_paid,ticket_price,lead_time_days,participant_id,participant_segment,city_tier,registration_channel,registration_status,prior_registrations_count,prior_attendances_count,days_since_last_interaction,reminder_emails_sent,reminder_emails_opened,calendar_invite_status";
   const rows = [];
   const statuses = ["Confirmed","Confirmed","Early-Bird","Pending","Waitlisted"];
@@ -1068,7 +1267,14 @@ document.getElementById("btnSampleCsv").addEventListener("click", () => {{
     const pAtt = Math.max(0, pRegs - (i % 2));
     rows.push(`REG-DEMO-${{i}},EVT-DEMO-01,Workshop,Applied GenAI,In-Person,20,0,3.0,1,99,${{(i%14)+2}},USR-DEMO-${{i}},Professional,Local,Direct Email,${{st}},${{pRegs}},${{pAtt}},18,3,${{i%4}},${{cal}}`);
   }}
-  const blob = new Blob([hdr + "\\n" + rows.join("\\n")], {{ type: "text/csv" }});
+  return hdr + "\\n" + rows.join("\\n");
+}}
+document.getElementById("btnDemoEvt121").addEventListener("click", () => {{
+  handleBatchCsvText(DEMO_EVT121_CSV || buildFallbackSampleCsv());
+}});
+document.getElementById("btnSampleCsv").addEventListener("click", () => {{
+  const csvText = DEMO_EVT121_CSV || buildFallbackSampleCsv();
+  const blob = new Blob([csvText], {{ type: "text/csv" }});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "sample_upcoming_event.csv";
@@ -1082,6 +1288,24 @@ document.getElementById("btnDownloadScored").addEventListener("click", () => {{
   a.download = "scored_event_predictions.csv";
   a.click();
 }});
+document.getElementById("btnDownloadPlaybook").addEventListener("click", () => {{
+  if (!lastPlaybookCsv) return;
+  const blob = new Blob([lastPlaybookCsv], {{ type: "text/csv" }});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "actionable_outreach_playbook.csv";
+  a.click();
+}});
+if (window.location.protocol.startsWith("http")) {{
+  fetch("/health").then(r => r.ok ? r.json() : null).then(d => {{
+    if (d && d.status === "ok" && d.model_exists) {{
+      apiServerReady = true;
+      const b = document.getElementById("apiModeBadge");
+      b.className = "badge badge-ok";
+      b.textContent = "Live Python API Connected (/api/predict)";
+    }}
+  }}).catch(() => {{}});
+}}
 loadTrack(0);
 </script>
 </body>

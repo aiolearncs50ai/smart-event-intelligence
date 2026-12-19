@@ -34,7 +34,7 @@
   2. In `unseen_regs` (late `20%` tail rich in waitlists), queue shift yields `ECE = 0.130` and `65.3% / 83.3%` coverage where `Mean Only` edges out buffered provisioning on mean cost (`3.46` vs. `3.74`)—**yet Smart Buffer cuts overflow event rate by `56.7%` (`8.7%` vs. `20.0%`) and wins on cost whenever overflow penalty exceeds `3.93x`**.
   3. Validation $\hat{\phi}$ reaches the `[1.0, 6.0]` cap on educational events (reflecting unobserved correlated event-level shocks; future roadmap: Conformal intervals + T-24h weather/calendar feeds).
   4. `Advance-Only` medical `ROC-AUC = 0.601` reflects a minimal-feature floor when clinical logs lack invite/email engagement signals.
-- **Reproducibility & AI Disclosure (Rule 6.5):** Pre-trained `.joblib` models (`artifacts/models/`, ~65 KB) + `python -m smart_event.cli run-all` + `6/6` passing `pytest` tests in CI. State explicitly that **Antigravity (Hydrogen model only)** assisted with Python scaffolding, HTML/SVG dashboard UI, and formatting, while the team owns framing, leakage/bias audits, and independent verification.
+- **Reproducibility & AI Disclosure (Rule 6.5):** Pre-trained `.joblib` models (`artifacts/models/`, ~65 KB) + `python -m smart_event.cli serve --port 8000` (REST API `/api/predict` + Dashboard) + `python -m smart_event.cli run-all` + `8/8` passing `pytest` tests in CI. State explicitly that **Antigravity (Hydrogen model only)** assisted with Python scaffolding, HTML/SVG dashboard UI, and formatting, while the team owns framing, leakage/bias audits, and independent verification.
 
 ---
 

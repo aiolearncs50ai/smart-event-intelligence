@@ -12,6 +12,7 @@ from smart_event.analysis.eda import run_eda
 from smart_event.capacity.planner import CapacityPlanConfig, build_event_capacity_forecasts
 from smart_event.data.adapters import (
     download_medical_noshow_csv,
+    load_any_events_for_inference,
     load_educational_events_as_canonical,
     load_medical_noshow_as_canonical,
 )
@@ -30,7 +31,7 @@ from smart_event.evaluation.metrics import (
 )
 from smart_event.features.engineering import FeatureBuilder
 from smart_event.features.splits import intra_event_registration_split, temporal_event_split
-from smart_event.models.train import save_artifact, train_and_select_models
+from smart_event.models.train import load_artifact, save_artifact, train_and_select_models
 from smart_event.reports.html_dashboard import build_standalone_html_dashboard
 from smart_event.reports.summary_reports import build_final_reports
 
@@ -241,3 +242,83 @@ def run_primary_and_benchmark(
     }
 
     return results
+
+
+def score_events_dataframe(
+    source: pd.DataFrame | str | Path,
+    model_path: str | Path = "artifacts/models/educational_best_model.joblib",
+    overflow_cost: float = 2.5,
+    empty_seat_cost: float = 1.0,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Normalize input registrations (canonical or educational schema) and produce predictions + capacity plan."""
+    artifact = load_artifact(model_path)
+    df = load_any_events_for_inference(source)
+    feat_df = artifact.feature_builder.build_dataframe_features(df)
+    X = artifact.feature_builder.transform(feat_df)
+    probs = artifact.calibrator.transform(artifact.estimator.predict_proba(X)[:, 1])
+
+    scored = feat_df.copy()
+    scored["pred_prob"] = probs
+    scored["pred_attended"] = (probs >= artifact.optimal_threshold).astype(int)
+    scored["predicted_status"] = scored["pred_attended"].map({1: "Attend", 0: "Not Attend"})
+    scored["action_tier"] = [
+        "Committed" if p >= 0.75 else ("Persuadable (Target Reminder)" if p >= 0.40 else "High Risk (Waitlist Buffer)")
+        for p in probs
+    ]
+
+    cap_df = build_event_capacity_forecasts(
+        scored,
+        prob_col="pred_prob",
+        overdispersion_phi=artifact.overdispersion_phi,
+        cfg=CapacityPlanConfig(overflow_cost=overflow_cost, empty_seat_cost=empty_seat_cost),
+    )
+    return scored, cap_df
+
+
+def build_action_playbook(scored: pd.DataFrame, cap_df: pd.DataFrame) -> dict[str, list[dict]]:
+    """Build ranked waitlist promotion candidates and persuadable reminder targets per event."""
+    waitlist_invitees: list[dict] = []
+    reminder_targets: list[dict] = []
+    for _, erow in cap_df.iterrows():
+        eid = str(erow["event_id"])
+        k_promote = int(erow.get("optimal_waitlist_promote", 0))
+        grp = scored[scored["event_id"].astype(str) == eid]
+        if k_promote > 0:
+            top_wait = (
+                grp[grp["registration_status"] == "waitlisted"]
+                .sort_values("pred_prob", ascending=False)
+                .head(k_promote)
+            )
+            for _, r in top_wait.iterrows():
+                waitlist_invitees.append(
+                    {
+                        "event_id": eid,
+                        "registration_id": str(r["registration_id"]),
+                        "participant_id": str(r["participant_id"]),
+                        "pred_prob": round(float(r["pred_prob"]), 4),
+                        "action": "PROMOTE_FROM_WAITLIST",
+                    }
+                )
+        persuadable = (
+            grp[
+                (grp["pred_prob"] >= 0.40)
+                & (grp["pred_prob"] < 0.75)
+                & (grp["reminder_acknowledged"] == 0)
+            ]
+            .sort_values("pred_prob", ascending=False)
+            .head(25)
+        )
+        for _, r in persuadable.iterrows():
+            reminder_targets.append(
+                {
+                    "event_id": eid,
+                    "registration_id": str(r["registration_id"]),
+                    "participant_id": str(r["participant_id"]),
+                    "pred_prob": round(float(r["pred_prob"]), 4),
+                    "action": "SEND_TARGETED_REMINDER",
+                }
+            )
+    return {
+        "waitlist_invitees": waitlist_invitees,
+        "reminder_targets": reminder_targets,
+    }

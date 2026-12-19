@@ -7793,7 +7793,8 @@ a.anchor-link {
     white-space: normal;
   }
 </style>
-<!-- End of mermaid configuration --></head>
+<!-- End of mermaid configuration --><style id="mobile-responsive">img,svg{max-width:100%!important;height:auto!important;}@media(max-width:640px){html,body{overflow-x:hidden!important;padding:6px!important;}table{display:block!important;width:100%!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch;}pre{overflow-x:auto!important;max-width:100%!important;}}</style>
+</head>
 <body class="jp-Notebook" data-jp-theme-light="true" data-jp-theme-name="JupyterLab Light">
 <main>
 <div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=title-cell">
@@ -7804,7 +7805,7 @@ a.anchor-link {
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h1 id="Challenge-20:-Smart-Event-Intelligence-%E2%80%94-Exploratory-Data-Analysis-&amp;-Data-Quality-Audit">Challenge 20: Smart Event Intelligence — Exploratory Data Analysis &amp; Data Quality Audit<a class="anchor-link" href="#Challenge-20:-Smart-Event-Intelligence-%E2%80%94-Exploratory-Data-Analysis-&amp;-Data-Quality-Audit">¶</a></h1><h2 id="Executive-Context">Executive Context<a class="anchor-link" href="#Executive-Context">¶</a></h2><p>This notebook performs a comprehensive exploratory data analysis (EDA) and data integrity audit across two complementary datasets for <strong>Attendance Prediction and Capacity Management</strong>:</p>
 <ol>
-<li><strong><code>educational_events.csv</code> (14,075 registrations, 150 events, 30 features):</strong> Domain-exact longitudinal educational and professional event dataset capturing <code>event_type</code>, <code>delivery_mode</code>, <code>event_capacity</code>, <code>event_datetime</code>, <code>is_paid</code>, <code>registration_status</code>, <code>calendar_invite_status</code>, reminder engagement, and strictly causal participant attendance history.</li>
+<li><strong><code>educational_events.csv</code> (14,075 registrations, 150 events, 30 features):</strong> <strong>Simulated</strong> (domain-faithful synthetic) longitudinal educational and professional event dataset capturing <code>event_type</code>, <code>delivery_mode</code>, <code>event_capacity</code>, <code>event_datetime</code>, <code>is_paid</code>, <code>registration_status</code>, <code>calendar_invite_status</code>, reminder engagement, and strictly causal participant attendance history.</li>
 <li><strong><code>medical_noshow.csv</code> (110,527 registrations, 14 features):</strong> Large-scale real-world appointment benchmark featuring exact registration/event timestamps, 62,299 unique individuals (24,379 repeat visitors), SMS reminders, and 1,722+ multi-participant sessions (<code>AppointmentDay x Neighbourhood</code>) for validating temporal generalization and event-level capacity uncertainty.</li>
 </ol>
 <hr/>
@@ -8515,6 +8516,21 @@ Medical No-Show Benchmark : 110,527 rows x 14 columns
 </div>
 </div>
 </div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=09ec52f5">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h3 id="Educational-Plots-%E2%80%94-What-to-Notice">Educational Plots — What to Notice<a class="anchor-link" href="#Educational-Plots-%E2%80%94-What-to-Notice">¶</a></h3><ul>
+<li><strong>Simulated Domain Coverage:</strong> Attendance varies meaningfully across <code>event_type</code>, <code>registration_status</code>, <code>calendar_invite_status</code>, and <code>reminder_emails_opened</code> (captured at a T-24h / T-48h operational cutoff).</li>
+<li><strong>Capacity vs. Actual Turnout:</strong> Registered counts routinely exceed actual turnout, confirming why naive 100%-attendance provisioning wastes seats and budget while waitlisted cohorts offer safe backfill capacity.</li>
+<li><strong>Cold-Start Presence:</strong> Missing historical rates represent genuine first-time registrants (<code>prior_registrations_count = 0</code>), handled downstream with Bayesian smoothing rather than dropping rows.</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
 <div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=med-header">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
@@ -8685,6 +8701,21 @@ Distinct Appointment Dates  : 27
 </div>
 </div>
 </div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=eab11d91">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h3 id="Real-World-Kaggle-Plots-%E2%80%94-What-to-Notice">Real-World Kaggle Plots — What to Notice<a class="anchor-link" href="#Real-World-Kaggle-Plots-%E2%80%94-What-to-Notice">¶</a></h3><ul>
+<li><strong>Same-Day Walk-In Regime:</strong> <code>34.9%</code> of appointments are booked same-day (<code>lead_days = 0</code>, <code>95.4%</code> attendance) versus <code>71.5%</code> attendance for advance bookings (<code>lead_days &gt;= 1</code>). We therefore report an isolated <strong>Advance-Only</strong> evaluation track.</li>
+<li><strong>SMS Selection Bias:</strong> Raw <code>SMS_received</code> appears negatively correlated with attendance (<code>r = -0.126</code>) only because same-day walk-ins do not receive SMS reminders—demonstrating why observational correlation must not be confused with intervention causality.</li>
+<li><strong>Session-Level Dispersion:</strong> Turnout fluctuates meaningfully across the <code>1,722+</code> multi-participant sessions, motivating overdispersed Poisson-Binomial prediction intervals.</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
 <div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=takeaways-cell">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
@@ -8693,7 +8724,7 @@ Distinct Appointment Dates  : 27
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="5.-Key-Takeaways-for-Modeling-&amp;-Capacity-Management">5. Key Takeaways for Modeling &amp; Capacity Management<a class="anchor-link" href="#5.-Key-Takeaways-for-Modeling-&amp;-Capacity-Management">¶</a></h2><ol>
 <li><strong>Complementary Dual-Dataset Design:</strong><ul>
-<li><code>educational_events.csv</code> provides a clean, consistent 150-event longitudinal benchmark with domain-specific features (<code>event_type</code>, <code>delivery_mode</code>, <code>event_capacity</code>, <code>registration_status</code>, <code>calendar_invite_status</code>, <code>is_paid</code>, <code>reminder_emails_opened</code>) and strictly causal history.</li>
+<li><code>educational_events.csv</code> provides a <strong>simulated</strong> 150-event synthetic longitudinal benchmark with domain-specific features (<code>event_type</code>, <code>delivery_mode</code>, <code>event_capacity</code>, <code>registration_status</code>, <code>calendar_invite_status</code>, <code>is_paid</code>, <code>reminder_emails_opened</code>) and strictly causal history.</li>
 <li><code>medical_noshow.csv</code> provides 110,527 real human records across 1,722+ multi-participant sessions to validate temporal generalization and real-world turnout dispersion.</li>
 </ul>
 </li>

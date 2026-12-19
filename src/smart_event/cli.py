@@ -7,12 +7,10 @@ import json
 from pathlib import Path
 import pandas as pd
 
-from smart_event.capacity.planner import CapacityPlanConfig, build_event_capacity_forecasts
 from smart_event.data.adapters import download_medical_noshow_csv, load_medical_noshow_as_canonical
 from smart_event.data.generator import GeneratorConfig, generate_educational_events_dataset
-from smart_event.data.schema import validate_canonical_df
-from smart_event.models.train import load_artifact
-from smart_event.pipeline import load_config, run_full_pipeline, run_primary_and_benchmark
+from smart_event.pipeline import load_config, run_full_pipeline, run_primary_and_benchmark, score_events_dataframe
+from smart_event.web_server import serve_app
 
 
 def main() -> None:
@@ -37,6 +35,12 @@ def main() -> None:
     p_pred.add_argument("--output-dir", default="reports/inference")
     p_pred.add_argument("--overflow-cost", type=float, default=2.5)
     p_pred.add_argument("--empty-seat-cost", type=float, default=1.0)
+
+    p_srv = sub.add_parser("serve", help="Start local web server for dashboard & REST inference API.")
+    p_srv.add_argument("--host", default="127.0.0.1")
+    p_srv.add_argument("--port", type=int, default=8000)
+    p_srv.add_argument("--model-path", default="artifacts/models/educational_best_model.joblib")
+    p_srv.add_argument("--reports-dir", default="reports")
 
     args = parser.parse_args()
 
@@ -67,37 +71,24 @@ def main() -> None:
         res = run_full_pipeline(med_df, cfg, dataset_tag="medical_noshow_benchmark")
         print(json.dumps(res, indent=2))
     elif args.command == "predict-csv":
-        artifact = load_artifact(args.model_path)
-        raw_df = pd.read_csv(args.input_csv)
-        has_target = "attended" in raw_df.columns
-        df = validate_canonical_df(raw_df, require_target=has_target)
-        feat_df = artifact.feature_builder.build_dataframe_features(df)
-        X = artifact.feature_builder.transform(feat_df)
-        probs = artifact.calibrator.transform(artifact.estimator.predict_proba(X)[:, 1])
-
-        scored = feat_df.copy()
-        scored["pred_prob"] = probs
-        scored["pred_attended"] = (probs >= artifact.optimal_threshold).astype(int)
-        scored["predicted_status"] = scored["pred_attended"].map({1: "Attend", 0: "Not Attend"})
-        scored["action_tier"] = [
-            "Committed" if p >= 0.75 else ("Persuadable (Target Reminder)" if p >= 0.40 else "High Risk (Waitlist Buffer)")
-            for p in probs
-        ]
-
-        cap_df = build_event_capacity_forecasts(
-            scored,
-            prob_col="pred_prob",
-            overdispersion_phi=artifact.overdispersion_phi,
-            cfg=CapacityPlanConfig(
-                overflow_cost=args.overflow_cost,
-                empty_seat_cost=args.empty_seat_cost,
-            ),
+        scored, cap_df = score_events_dataframe(
+            args.input_csv,
+            model_path=args.model_path,
+            overflow_cost=args.overflow_cost,
+            empty_seat_cost=args.empty_seat_cost,
         )
         out_dir = Path(args.output_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         scored.to_csv(out_dir / "participant_predictions.csv", index=False)
         cap_df.to_csv(out_dir / "event_capacity_recommendations.csv", index=False)
-        print(f"Saved inference outputs to {out_dir}")
+        print(f"Saved inference outputs ({len(scored)} rows, {len(cap_df)} events) to {out_dir}")
+    elif args.command == "serve":
+        serve_app(
+            host=args.host,
+            port=args.port,
+            model_path=args.model_path,
+            reports_dir=args.reports_dir,
+        )
 
 
 if __name__ == "__main__":

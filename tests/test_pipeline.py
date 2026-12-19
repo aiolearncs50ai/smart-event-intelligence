@@ -176,3 +176,70 @@ def test_targetless_inference_schema_and_prediction() -> None:
     assert set(feat_unseen["predicted_status"]).issubset({"Attend", "Not Attend"})
     assert "actual_attendees" not in cap_df.columns
     assert (cap_df["expected_attendees"] > 0).all()
+
+
+def test_educational_targetless_sample_csv_and_dashboard_schema() -> None:
+    """Verify predict-csv pipeline handles both full educational CSVs and timestamp-less dashboard CSVs."""
+    from pathlib import Path
+    from smart_event.pipeline import build_action_playbook, score_events_dataframe
+
+    sample_path = Path("data/sample_upcoming_event.csv")
+    assert sample_path.exists(), "data/sample_upcoming_event.csv must exist for CLI and dashboard demos."
+
+    scored, cap_df = score_events_dataframe(sample_path)
+    assert len(scored) == 190
+    assert len(cap_df) == 1
+    assert cap_df.iloc[0]["event_id"] == "EVT-121"
+    assert "actual_attendees" not in cap_df.columns
+    assert (scored["prior_registrations_count"] > 0).sum() == 169
+    assert 138.0 <= float(cap_df.iloc[0]["expected_attendees"]) <= 143.0
+    playbook = build_action_playbook(scored, cap_df)
+    assert len(playbook["waitlist_invitees"]) == int(cap_df.iloc[0]["optimal_waitlist_promote"])
+
+    # Also test minimal timestamp-less schema exported by dashboard Download Sample Event CSV
+    raw = pd.read_csv(sample_path).head(15).drop(columns=["event_datetime", "registration_datetime", "event_title"])
+    scored_min, cap_min = score_events_dataframe(raw)
+    assert len(scored_min) == 15
+    assert len(cap_min) == 1
+    assert scored_min["pred_prob"].between(0.0, 1.0).all()
+
+
+def test_web_server_health_and_predict_api() -> None:
+    """Verify local REST server responds to GET routes and POST /api/predict."""
+    import json
+    import threading
+    import urllib.request
+    from smart_event.web_server import create_server
+
+    server = create_server(host="127.0.0.1", port=0)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    base_url = f"http://127.0.0.1:{server.server_port}"
+    try:
+        with urllib.request.urlopen(f"{base_url}/health", timeout=5) as resp:
+            health = json.loads(resp.read().decode("utf-8"))
+        assert health["status"] == "ok"
+        assert health["model_exists"] is True
+
+        for route in ["/", "/index.html", "/reports/eda/01_eda_and_data_audit.html"]:
+            with urllib.request.urlopen(f"{base_url}{route}", timeout=20) as resp:
+                assert resp.status == 200
+                _ = resp.read()
+
+        sample_rows = pd.read_csv("data/sample_upcoming_event.csv").head(5).to_dict(orient="records")
+        req = urllib.request.Request(
+            f"{base_url}/api/predict",
+            data=json.dumps({"registrations": sample_rows}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            out = json.loads(resp.read().decode("utf-8"))
+        assert out["n_registrations"] == 5
+        assert out["n_events"] == 1
+        assert "playbook" in out
+        assert len(out["predictions"]) == 5
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
