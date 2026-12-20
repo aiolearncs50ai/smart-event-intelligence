@@ -5,7 +5,7 @@ An end-to-end machine learning, probability calibration, and stochastic capacity
 > **Start here (5 minutes)**
 > - **Live interactive demo:** [`reports/dashboard.html`](reports/dashboard.html) ([Live GitHub Pages Web App](https://aiolearncs50ai.github.io/smart-event-intelligence/reports/dashboard.html))
 > - **Full empirical results:** [`reports/final_modeling_report_en.html`](reports/final_modeling_report_en.html)
-> - **8-minute presentation script & Q&A:** [`docs/presentation_script_8min.md`](docs/presentation_script_8min.md)
+> - **EDA & data audit report:** [`reports/eda/01_eda_and_data_audit.html`](reports/eda/01_eda_and_data_audit.html)
 >
 > All other files in `reports/` are supplementary material.
 
@@ -110,14 +110,12 @@ Compared fairly against the realistic **Static Historical Rate** policy (as well
 ├── data/
 │   ├── raw/educational_events.csv        # Simulated educational benchmark (14,075 rows)
 │   └── sample_upcoming_event.csv         # Unseen targetless EVT-121 sample (190 rows) for CLI/UI
-├── docs/
-│   └── presentation_script_8min.md       # 8-minute presentation script & judge Q&A
 ├── index.html                            # GitHub Pages landing portal linking live deliverables
 ├── notebooks/01_eda_and_data_audit.ipynb # Supplementary: executed EDA & data audit notebook
 ├── reports/
 │   ├── dashboard.html                    # Live interactive dashboard + Tester + CSV Upload
-│   ├── final_modeling_report_en.html     # Full benchmark & calibration report
-│   └── presentation_analysis_guide_en.html # Supplementary analysis guide
+│   ├── eda/01_eda_and_data_audit.html    # Executed EDA & data audit HTML report
+│   └── final_modeling_report_en.html     # Full benchmark & calibration report
 ├── src/smart_event/                      # Modular Python package (incl. web_server.py API)
 └── tests/test_pipeline.py                # 8 automated unit, API & integration tests
 ```
@@ -193,7 +191,7 @@ In accordance with the competition's transparency rules, we disclose all use of 
 **Where AI assisted**
 - Python code scaffolding and refactoring of the modular package `src/smart_event/` (data adapters, feature engineering, training, web server, and reporting modules).
 - Generation of the standalone HTML/SVG dashboard (`reports/dashboard.html`) and HTML reports.
-- Drafting and formatting of documentation (`README.md` and `docs/presentation_script_8min.md`).
+- Drafting and formatting of documentation (`README.md`).
 - Generation of the simulated educational dataset script (`src/smart_event/data/generator.py`), clearly labelled as synthetic benchmark data.
 - Unit-test and REST API integration-test scaffolding (`tests/test_pipeline.py`).
 
